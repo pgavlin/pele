@@ -5,6 +5,7 @@
     "noEmit": true
   },
   "include": [
-    "api.types.ts"
+    "api.types.ts",
+    "vendor/api.types.ts"
   ]
 }
