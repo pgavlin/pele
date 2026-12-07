@@ -23,6 +23,12 @@ export function themeColor(slot: ColorSlot): string {
   }
 }
 
+// Already accepted Mermaid-input values, including paint keywords and expressions.
+// This boundary neither validates nor normalizes them in the CSS-dependent path.
+export function inputColor(value: string): string {
+  return value;
+}
+
 export function colorVariables(): string {
   return Object.values(SLOTS).map(([alias, name, fallback]) => `--_${alias}:var(--pele-${name},${fallback})`).join(';');
 }

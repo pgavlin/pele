@@ -1,4 +1,4 @@
-import { themeColor, colorVariables } from './colors.js';
+import { themeColor, colorVariables, inputColor } from './colors.js';
 export { seriesColor } from './colors.js';
 import { RE_INVALID_XML, esc } from './builder.js';
 
@@ -108,8 +108,8 @@ export function resolveStyle(declarations: string[]): ResolvedStyle {
       .replace(/!important/gi, '')
       .trim();
     if (value === '' || RE_UNSAFE.test(value) || RE_INVALID_XML.test(value)) continue;
-    if (SHAPE_PROPS.has(prop)) shape.set(prop, value);
-    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, value);
+    if (SHAPE_PROPS.has(prop)) shape.set(prop, prop === 'fill' || prop === 'stroke' ? inputColor(value) : value);
+    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, prop === 'color' ? inputColor(value) : value);
   }
   if (shape.size === 0 && text.size === 0) return NONE;
   let shapeCss = '';

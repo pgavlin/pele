@@ -2,6 +2,7 @@ import type { DiagramType } from '../detect.js';
 import { isRecord, type Config } from '../preprocess.js';
 import { esc } from './builder.js';
 import { ink, plainColor } from './ink.js';
+import { inputColor } from './colors.js';
 
 // Mermaid's palette theme variables, which set a diagram's own series colors. `first` is the
 // number of the variable for the first series. Mindmap branches start at cScale1, as cScale0
@@ -109,8 +110,9 @@ export function palette(type: DiagramType, config: Config): Palette {
   const inks: (string | undefined)[] = [];
   for (let i = 0; i < SLOTS; i++) {
     if (!repeat && i >= list.length) break;
-    const color = safeColor(list[i % list.length]);
-    if (color === undefined) continue;
+    const accepted = safeColor(list[i % list.length]);
+    if (accepted === undefined) continue;
+    const color = inputColor(accepted);
     style += `;--pele-series-${i + 1}:${color}`;
     inks[i] = ink(`;fill:${color}`);
   }
