@@ -32,7 +32,7 @@ export const theme = {
 export const options: RenderOptions = {
   themeValues: theme,
   concreteValues: true,
-  mathMode: 'svg',
+  mathMode: 'enabled',
   math: () => ({ svg: '<path/>', width: 10, height: 10 }),
 };
 
@@ -41,7 +41,7 @@ export const core: CoreRenderOptions = options;
 export const coreTheme: CoreThemeValues = theme;
 export const color: CoreColor = '#ffffff' satisfies Color;
 export const weight: CoreFontWeight = 'normal' satisfies FontWeight;
-export const modes: readonly CoreMathMode[] = ['disabled', 'svg', 'svg-or-html'] satisfies readonly MathMode[];
+export const modes: readonly CoreMathMode[] = ['disabled', 'enabled'] satisfies readonly MathMode[];
 export const series: CoreSeriesColors = theme.series satisfies SeriesColors;
 
 // @ts-expect-error Series slots match Pele's eight existing tokens.
@@ -50,5 +50,9 @@ export const shortSeries: SeriesColors = ['red', 'green'];
 export const numericWeight: FontWeight = 500;
 // @ts-expect-error Math policy is not a boolean or an arbitrary string.
 export const invalidMode: MathMode = 'html-only';
+// @ts-expect-error SVG-only policy is deferred, not an accepted mode.
+export const svgOnly: MathMode = 'svg';
+// @ts-expect-error The old declaration-only mode is no longer accepted.
+export const svgOrHtml: CoreMathMode = 'svg-or-html';
 // @ts-expect-error Canvas emission is deliberately not part of this API.
 export const canvas: RenderOptions = { canvas: 'background' };

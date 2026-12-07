@@ -82,7 +82,7 @@ Charts use `--pele-series-1` through `--pele-series-8`. Colors adapt to theme ch
 
 `themeValues` supplies explicit host theme values. Output is CSS-dependent by
 default; `concreteValues: true` resolves generated colors, fonts, weights and radii (details
-below). `mathMode` remains a declaration only; math-policy enforcement is separate.
+below). `mathMode` independently enables or disables the existing math resolver.
 
 ```ts
 import type { RenderOptions, ThemeValues } from 'pele';
@@ -187,12 +187,17 @@ ordinary CSS fill/stroke rules can still override SVG presentation attributes.
 
 Resolution happens at generated-operation boundaries, not by rewriting finished
 SVG. Compilations can alternate or nest CSS/concrete modes without sharing palettes
-or contrast state. Contextual-color and math policies remain separate checkpoints; Flow's pinned bundle is not updated by this work.
+or contrast state. Contextual-color and SVG-only math policies remain separate checkpoints; Flow's pinned bundle is not updated by this work.
 
-All new types are exported by both `pele` and `pele/core`. The intended
-`mathMode` values are `'disabled'`, `'svg'`, and `'svg-or-html'`, but are not yet
-enforced. They will control use of the existing math resolver and acceptance of
-HTML results, not provide a typesetter.
+All new types are exported by both `pele` and `pele/core`. `mathMode` accepts `'enabled'` and `'disabled'`. Omitted/enabled preserves the
+existing behavior: math-capable families may use the supplied resolver and accept
+SVG or HTML results. Enabling does not supply a typesetter, enable math in other
+families, or change the existing plain-text treatment of diagram titles.
+Disabled never invokes the supplied resolver, withholds it from render options,
+and uses the exact existing no-resolver text fallback (including literal $$
+delimiters). It is independent of concreteValues. Other mode values return an
+invalid-options error, even in a family without math. SVG-only enforcement is
+deferred. This is not sanitization of trusted icon/math callback markup.
 
 Internally, each compilation creates an explicit color context and passes it
 through diagram renderers and SVG helpers. Color-dependent attributes, shape

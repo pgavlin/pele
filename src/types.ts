@@ -13,7 +13,7 @@ export type MathResolver = (tex: string, size: number) => MathMarkup | null | un
 
 export type MonospacePart = 'members' | 'attributes' | 'files' | 'messages';
 
-export type MathMode = 'disabled' | 'svg' | 'svg-or-html';
+export type MathMode = 'disabled' | 'enabled';
 
 // Context-independent hex/named/rgb(a)/hsl(a) color; no CSS expressions or inheritance.
 export type Color = string;
@@ -46,7 +46,7 @@ export interface RenderOptions {
   // Accepted authored colors use CSSTools; unresolved contextual colors are errors.
   // Does not evaluate arbitrary authored CSS or change icon inheritance/math policy.
   concreteValues?: boolean;
-  // Declared for separate math-policy work; not enforced yet.
+  // Defaults to enabled. Disabled uses the existing no-resolver text fallback.
   mathMode?: MathMode;
   measurer?: TextMeasurer;
   // The fonts labels are measured in, and drawn in where the page sets no --pele-font or

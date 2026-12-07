@@ -162,6 +162,10 @@ export function parse(text: string, options: ParseOptions = {}): ParsedDiagramMo
 export function render(source: string | DiagramModel, options: RenderOptions = {}): RenderResult {
   return guarded(() => {
     const { type, mermaidType, diagram, model, config } = parsedFrom(source, options);
+    if (options.mathMode !== undefined && options.mathMode !== 'enabled' && options.mathMode !== 'disabled') {
+      throw new PeleError('mathMode must be "enabled" or "disabled".', 'invalid-options', {type,mermaidType});
+    }
+    const disabledMath = options.mathMode === 'disabled';
     const section = config[diagram.section ?? type];
     const fixed = typeof section === 'object' && section !== null && !Array.isArray(section) && section.useMaxWidth === false;
     const responsive = options.responsive ?? !fixed;
@@ -171,8 +175,8 @@ export function render(source: string | DiagramModel, options: RenderOptions = {
     const icons = resolve && ((name: string) => resolve(decodeEntities(name)));
     const colors = tagErrors({ type, mermaidType }, () => createColorContext(type, config, options));
     const rendered = tagErrors({ type, mermaidType }, () =>
-      withMath(diagram.math ? options.math : undefined, () =>
-        withIcons(icons, () => diagram.render(model, config, colors.measureOptions({ ...options, responsive, icons }), colors))
+      withMath(!disabledMath && diagram.math ? options.math : undefined, () =>
+        withIcons(icons, () => diagram.render(model, config, colors.measureOptions(disabledMath ? { ...options, responsive, icons, math:undefined } : { ...options, responsive, icons }), colors))
       )
     );
     const outputLimit = options.outputLimit ?? DEFAULT_OUTPUT_LIMIT;
