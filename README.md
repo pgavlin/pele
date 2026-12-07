@@ -224,6 +224,40 @@ npm run build
 npm run bench
 ```
 
+To compare Node against Flow's persistent QuickJS benchmark worker, build it in
+the sibling Flow checkout, then pass its absolute executable path:
+
+```sh
+(cd ../flow && cargo build --release -p flow_mermaid --example pele_bench_worker)
+npm run build
+npm run bench -- --external /absolute/path/to/flow/target/release/examples/pele_bench_worker --json /tmp/pele-bench.json
+# Optional V8 interpreter comparison, with the same options:
+node --jitless scripts/bench.mjs --external /absolute/path/to/flow/target/release/examples/pele_bench_worker --json /tmp/pele-jitless.json
+node --test scripts/bench-engine.test.mjs
+```
+
+External mode compares Node and QuickJS with identical built-in text measurement,
+verifying per-input output lengths and UTF-16 FNV-1a checksums before timing. The
+third column uses Flow's real font callbacks and production bridge, so its geometry
+and overhead differ; it is not an equivalent-measurer speed ratio. Both QuickJS
+runtimes persist across cases. Worker startup and IPC are outside measured batches.
+Flow's startup excludes fixture font acquisition/registration; Node process/module
+startup is not measured. Timings are full parse-and-render batches, not rasterization,
+and the documentation row is the whole corpus rather than per-diagram latency.
+Only common accepted inputs are timed, with rejected indices/messages reported;
+unexpected timed failures abort. No checksum scans occur inside Node/QuickJS
+built-in timing loops. Flow's timed consumer uses the returned Rust string length.
+
+External mode fixes time, fonts (Charter/Fira Code), size, link/image/math and
+responsive options across engines. Plain `npm run bench` retains default options.
+The worker's pinned source must match the local library tree; script-only changes
+are allowed. Rebuild both artifacts after changing library code. `--case <substring>`
+filters cases; `--budget-ms` and `--minimum` control exploratory sampling (defaults
+300 ms accumulated time, five samples, at most 2000). These medians are exploratory,
+not Criterion confidence intervals. Capture Node/V8 versions, flags, options,
+startup and raw case results with `--json <path>`. Script adapters add no library
+runtime dependencies or rendering API changes.
+
 `npm run bench:mermaid` times Pele and Mermaid.js in headless Chrome on the same diagrams and compares bundle sizes. It needs Node 22 or later. It fetches Mermaid 12.1.0 from unpkg; pass `-- --mermaid <version>` for another release, and set `CHROME` if Chrome is not in `/Applications`.
 
 The documentation site and playground are in `website/` and use Node 24 and pnpm 12. With nvm:
