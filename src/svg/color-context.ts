@@ -3,10 +3,12 @@ import type { Config } from '../preprocess.js';
 import type { RenderOptions, ThemeValues } from '../types.js';
 import { validateThemeValues, COLOR_TOKENS, WEIGHT_TOKENS } from './theme-values.js';
 import { defaultMeasurer, Style } from '../text/measurer.js';
-import { palette, type Palette } from './palette.js';
+import { palette, paletteColors, type Palette } from './palette.js';
 import { cssColor, cssColorVariables, cssSeriesColor, cssMixSrgb, type ColorSlot, COLOR_SLOTS, DEFAULT_SERIES } from './colors.js';
 import { parseColorLiteral, rgbaCss } from './color-literals.js';
 import { num } from './number.js';
+import { tokenizer, parser, colors } from '../../vendor/csstools/index.js';
+import { PeleError } from '../errors.js';
 
 import { TITLE_WEIGHT, HEADING_WEIGHT, EXPLICIT_BOLD_WEIGHT, INHERITED_NORMAL_WEIGHT, WEIGHT_FLAGS } from '../text/weight-role.js';
 
@@ -35,8 +37,123 @@ export class ColorContext {
     });
   }
 
-  // Authored expressions remain untouched until the input-expression checkpoint.
-  inputColor(value: string): string { return value; }
+  inputColor(value: string): string {
+    if (!this.concreteValues) return value;
+    if (value.trim().toLowerCase() === 'none') return 'none';
+    return this.memo('input:' + value, () => {
+      try {
+        const expanded = this.expandColors(this.colorNodes(value), []).map(node => node.toString()).join('');
+        const onParseError = (error: Error): never => {throw error;};
+        const single = parser.parseComponentValue(tokenizer.tokenize({css:expanded.trim()},{onParseError}),{onParseError});
+        if (!single) throw new Error('Expected one color');
+        let data = colors.color(single);
+        // Avoid converting already-sRGB data again: upstream conversion normalizes precision.
+        if (data && ![colors.ColorNotation.RGB,colors.ColorNotation.HEX,colors.ColorNotation.sRGB].includes(data.colorNotation)) {
+          const node = parser.parseComponentValue(tokenizer.tokenize({
+            css:`color-mix(in srgb,${single.toString()} 100%,transparent 0%)`,
+          }, {onParseError}), {onParseError});
+          data = node ? colors.color(node) : false;
+        }
+        if (!data || typeof data.alpha !== 'number'
+          || ![...data.channels,data.alpha].every(Number.isFinite)) {
+          throw new Error('Unsupported or unresolved color');
+        }
+        // The target is literal sRGB; do not silently gamut-map authored colors.
+        if (data.channels.some(n=>n < -1e-12 || n > 1+1e-12)) throw new Error('Color is outside the sRGB output gamut');
+        const clamp = (n: number): number => Math.max(0,Math.min(1,n));
+        return rgbaCss([clamp(data.channels[0]),clamp(data.channels[1]),clamp(data.channels[2]),clamp(data.alpha)]);
+      } catch (error) {
+        if (error instanceof PeleError) throw error;
+        throw new PeleError('Cannot resolve color "' + value + '": ' + (error instanceof Error ? error.message : String(error)), 'semantic');
+      }
+    });
+  }
+
+  private colorNodes(value: string): parser.ComponentValue[] {
+    const onParseError = (error: Error): never => {throw error;};
+    const nodes = parser.parseListOfComponentValues(tokenizer.tokenize({css:value},{onParseError}),{onParseError});
+    const validate = (parts: parser.ComponentValue[]): void => {
+      for (const node of parts) {
+        if (parser.isFunctionNode(node) && node.getName().toLowerCase() === 'var') this.variableParts(node);
+        if (parser.isFunctionNode(node) || parser.isSimpleBlockNode(node)) validate(node.value);
+      }
+    };
+    validate(nodes);
+    return nodes;
+  }
+
+  private variableParts(node: parser.FunctionNode): {name:string; fallback:parser.ComponentValue[] | undefined} {
+    const comma = node.value.findIndex(part=>parser.isTokenNode(part) && tokenizer.isTokenComma(part.value));
+    const head = (comma < 0 ? node.value : node.value.slice(0,comma)).filter(part=>!parser.isWhiteSpaceOrCommentNode(part));
+    if (head.length !== 1 || !parser.isTokenNode(head[0]) || !tokenizer.isTokenIdent(head[0].value)) {
+      throw new Error('Invalid var() name');
+    }
+    const name = head[0].value[4].value;
+    if (!name.startsWith('--') || name.length < 3) throw new Error('Invalid var() name');
+    return {name,fallback:comma < 0 ? undefined : node.value.slice(comma+1)};
+  }
+
+  private get colorDefinitions(): Map<string,string | undefined> {
+    return this.memo('definitions', () => {
+      const definitions = new Map<string,string | undefined>();
+      for (const key of Object.keys(COLOR_TOKENS) as (keyof typeof COLOR_TOKENS)[]) {
+        definitions.set('--pele-' + COLOR_TOKENS[key],this.themeValues?.[key]);
+      }
+      for (const slot of Object.keys(COLOR_SLOTS) as (keyof typeof COLOR_SLOTS)[]) {
+        definitions.set('--_' + COLOR_SLOTS[slot][0],this.themeColor(slot));
+      }
+      for (let i=0;i<8;i++) definitions.set('--pele-series-' + (i+1),this.rawPalette[i]);
+      // CSS variable dependency cycles include references in unused fallbacks too.
+      const done = new Set<string>();
+      const visit = (name: string, stack: string[]): void => {
+        if (stack.includes(name)) throw new Error('Color variable cycle: ' + [...stack,name].join(' -> '));
+        if (done.has(name)) return;
+        const definition = definitions.get(name);
+        if (definition !== undefined) {
+          const walk = (nodes: parser.ComponentValue[]): void => {
+            for (const node of nodes) {
+              if (parser.isFunctionNode(node) && node.getName().toLowerCase() === 'var') {
+                const target = this.variableParts(node).name;
+                if (definitions.has(target)) visit(target,[...stack,name]);
+              }
+              if (parser.isFunctionNode(node) || parser.isSimpleBlockNode(node)) walk(node.value);
+            }
+          };
+          walk(this.colorNodes(definition));
+        }
+        done.add(name);
+      };
+      for (const name of definitions.keys()) visit(name,[]);
+      return definitions;
+    });
+  }
+
+  private expandColors(nodes: parser.ComponentValue[], stack: string[]): parser.ComponentValue[] {
+    const result: parser.ComponentValue[] = [];
+    for (const node of nodes) {
+      if (parser.isFunctionNode(node) && node.getName().toLowerCase() === 'var') {
+        const {name,fallback} = this.variableParts(node);
+        if (!this.colorDefinitions.has(name)) throw new Error('Unsupported color variable ' + name);
+        if (stack.includes(name)) throw new Error('Color variable cycle: ' + [...stack,name].join(' -> '));
+        const definition = this.colorDefinitions.get(name);
+        if (definition === undefined) {
+          if (fallback === undefined) throw new Error('Undefined color variable ' + name);
+          result.push(...this.expandColors(fallback,stack));
+        } else {
+          const expanded = this.memo('variable:' + name, () => this.expandColors(this.colorNodes(definition),[...stack,name]).map(part=>part.toString()).join(''));
+          result.push(...this.colorNodes(expanded));
+        }
+      } else {
+        if (parser.isFunctionNode(node) || parser.isSimpleBlockNode(node)) node.value = this.expandColors(node.value,stack);
+        result.push(node);
+      }
+    }
+    return result;
+  }
+
+  get rawPalette(): (string | undefined)[] {
+    return this.memo('raw-palette', () => paletteColors(this.type ?? 'info',this.config,this.themeValues?.series));
+  }
 
   colorVariables(): string {
     if (!this.concreteValues) return cssColorVariables();

@@ -136,7 +136,7 @@ before invoking the host's TextMeasurer, which still sees the existing public
 style bits. External CSS can still override emitted values; Pele cannot measure
 such later page-style changes.
 
-### Generated concrete colors
+### Concrete colors
 
 With `concreteValues: true`, generated theme slots, selected series colors, contrast
 colors and sRGB mixes are emitted as `rgba()` literals, using the same host/source/
@@ -144,20 +144,38 @@ default precedence. Alpha is preserved, not flattened against a canvas. Mixes us
 encoded sRGB with premultiplied alpha and the same percentage rounding as the CSS
 constructor. Fully transparent mixes produce transparent black.
 
-This is an intermediate emission checkpoint, **not fully CSS-free SVG**. Authored
-Mermaid styles remain unchanged. Palette literals are normalized when selected by
-generated series operations, but accepted source expressions (including var,
-light-dark and color-mix) pass through unchanged; they are not evaluated or rejected
-yet. Literal private color aliases and existing public token declarations remain
-available for authored references. Font, weight and radius CSS, standard SVG
-inheritance such as icon currentColor, and math output are also unchanged.
+Accepted authored colors in styles/class definitions and configured palettes are
+now parsed/evaluated through the vendored CSSTools stack directly in the compilation
+color context. Its supported color grammar is used, including color-mix, calculations,
+relative colors and additional color spaces. Numeric results are converted to encoded
+sRGB, preserving unrounded numeric channel and alpha data rather than using the
+upstream rounded serializer. Out-of-gamut results are errors, not silently clipped
+or gamut-mapped (only boundary rounding noise within 1e-12 is clamped). Remaining
+missing or nonnumeric channels/alpha also produce a semantic compilation error.
+
+Controlled var() references resolve from the declarations Pele actually emits, with
+fallbacks. An absent public token does not acquire a generated slot's default:
+var(--pele-accent,red) is red when the host has not supplied accent. Private color
+aliases are defined with resolved defaults; configured series declarations are
+available across all eight slots. Palette selection precedes evaluation and contrast.
+Reference cycles, including dependencies in unused fallbacks, are compilation errors.
+Unknown external variables, currentColor and light-dark() are not guessed; unresolved
+uses are explicit errors. The paint keyword none is preserved. Existing Mermaid
+parsers and acceptance filters are unchanged: only expressions they already accept
+reach evaluation. In particular, this does not add new per-family Mermaid syntax.
+
+This is still **not fully CSS-free SVG**. Literal private color aliases and existing
+public token declarations remain available for authored references. Font, weight
+and radius CSS, standard SVG inheritance such as generated icon currentColor, and
+math output are unchanged. Host literal validation/resolution and generated sRGB
+mix evaluation retain their existing implementations in this checkpoint.
 Generated literal paint attributes no longer follow color-token overrides, though
 ordinary CSS fill/stroke rules can still override SVG presentation attributes.
 
 Resolution happens at generated-operation boundaries, not by rewriting finished
 SVG. Compilations can alternate or nest CSS/concrete modes without sharing palettes
-or contrast state. Authored-expression resolution and the remaining CSS-dependent
-values are separate checkpoints; Flow's pinned bundle is not updated by this work.
+or contrast state. The remaining CSS-dependent values and contextual-color policies
+are separate checkpoints; Flow's pinned bundle is not updated by this work.
 
 All new types are exported by both `pele` and `pele/core`. The intended
 `mathMode` values are `'disabled'`, `'svg'`, and `'svg-or-html'`, but are not yet

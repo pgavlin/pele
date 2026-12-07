@@ -65,15 +65,15 @@ describe('generated concrete colors', () => {
     expect(seriesColor(0,mindmap)).toBe('rgba(255,0,0,1)');
   });
 
-  it('leaves authored colors and expressions untouched in this checkpoint', () => {
-    for (const value of ['red','currentColor','none','var(--pele-accent)','light-dark(white,black)','color-mix(in srgb,red,blue)']) {
-      expect(inputColor(value,concrete)).toBe(value);
-    }
+  it('resolves authored colors and retains explicit style precedence', () => {
+    expect(inputColor('red',concrete)).toBe('rgba(255,0,0,1)');
+    expect(inputColor('none',concrete)).toBe('none');
+    expect(() => inputColor('currentColor',concrete)).toThrow();
     const pie = createColorContext('pie',{themeVariables:{pie1:'var(--pele-accent,#abcdef)'}},{concreteValues:true});
-    expect(seriesColor(0,pie)).toBe('var(--pele-accent,#abcdef)');
+    expect(seriesColor(0,pie)).toBe('rgba(171,205,239,1)');
     const {svg} = render('flowchart LR\n A --> B\n style A fill:navy,color:yellow',{...options,concreteValues:true});
-    expect(svg).toContain('fill:navy;');
-    expect(svg).toContain('fill:yellow;');
+    expect(svg).toContain('fill:rgba(0,0,128,1);');
+    expect(svg).toContain('fill:rgba(255,255,0,1);');
   });
 
   it('does not merge stroke roles when distinct roles have the same color', () => {
@@ -82,10 +82,10 @@ describe('generated concrete colors', () => {
     expect(drawShape('datastore',100,50,attrs,'',colors)).toContain('stroke="none"');
     expect(drawShape('datastore',100,50,attrs,'',colors,false)).toContain('stroke="rgba(255,255,255,1)"');
     const base = 'usecase-beta\nsystemBoundary S\n  Pay\n  Ship\nend\nPay --|> Ship\nstyle S fill:black';
-    expect(render(base,{...options,concreteValues:true}).svg).toMatch(/class="pele-marker"[^>]*fill="black"/);
+    expect(render(base,{...options,concreteValues:true}).svg).toMatch(/class="pele-marker"[^>]*fill="rgba\(0,0,0,1\)"/);
     const solid = render(base.replace('--|>','-->'),{...options,concreteValues:true});
     expect(solid.svg).toMatch(/class="pele-marker"[^>]*fill="rgba\(255,255,255,1\)"/);
-    expect(solid.svg).not.toMatch(/class="pele-marker"[^>]*fill="black"/);
+    expect(solid.svg).not.toMatch(/class="pele-marker"[^>]*fill="rgba\(0,0,0,1\)"/);
   });
 });
 

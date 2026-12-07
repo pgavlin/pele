@@ -51,9 +51,14 @@ the bundled runtime is unmodified upstream code.
 
 ## Boundary and validation
 
-This checkpoint vendors the stack only. Rendering does not import it yet; no
-Pele public exports or authored-expression behavior change. Future integration
-must enforce Pele's supported syntax/context policy and numeric-output rules:
+ColorContext now imports this stack directly for accepted authored colors in concrete
+mode. There is no separate parser/adapter abstraction or Pele public vendor export.
+The integration owns controlled variable substitution and diagnostics, and requires
+numeric results. It converts other color spaces via upstream sRGB mixing, rejects
+out-of-gamut results rather than silently clipping them, and serializes numeric
+data without upstream serializer rounding. Contextual
+currentColor/light-dark values remain errors. Integration must continue to respect
+these upstream boundaries:
 
 - Tokenizer and parser recover by default; use their error callbacks for strict
   compilation. Grouping has an upstream 512-level nesting limit.

@@ -103,19 +103,28 @@ export interface Palette {
 
 const NONE: Palette = { style: '', inks: [], colors: [] };
 
+// Selection is independent of evaluation/contrast, so expressions can reference other slots.
+export function paletteColors(type: DiagramType, config: Config, host?: readonly string[]): (string | undefined)[] {
+  const found = host ? {list:host, repeat:false} : entries(type, record(config.themeVariables));
+  if (!found || found.list.length === 0) return [];
+  const selected: (string | undefined)[] = [];
+  for (let i = 0; i < SLOTS; i++) {
+    if (!found.repeat && i >= found.list.length) break;
+    selected[i] = host ? host[i] : safeColor(found.list[i % found.list.length]);
+  }
+  return selected;
+}
+
 // The --pele-series-* declarations for the palette a diagram's theme variables set. An entry
 // that isn't a usable color leaves its series in the theme's color.
-export function palette(type: DiagramType, config: Config, colorContext: ColorContext = new ColorContext()): Palette {
+export function palette(type: DiagramType, config: Config, colorContext: ColorContext = new ColorContext({}, type, config)): Palette {
   const host = colorContext.themeValues?.series;
-  const found = host ? {list:host, repeat:false} : entries(type, record(config.themeVariables));
-  if (found === undefined || found.list.length === 0) return NONE;
-  const { list, repeat } = found;
+  const selected = colorContext.rawPalette;
   let style = '';
   const inks: (string | undefined)[] = [];
   const colors: (string | undefined)[] = [];
   for (let i = 0; i < SLOTS; i++) {
-    if (!repeat && i >= list.length) break;
-    const accepted = host ? host[i] : safeColor(list[i % list.length]);
+    const accepted = selected[i];
     if (accepted === undefined) continue;
     const color = host ? accepted : inputColor(accepted, colorContext);
     style += `;--pele-series-${i + 1}:${color}`;

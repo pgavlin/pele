@@ -113,10 +113,19 @@ export function resolveStyle(declarations: string[], colorContext: ColorContext 
       .replace(/!important/gi, '')
       .trim();
     if (value === '' || RE_UNSAFE.test(value) || RE_INVALID_XML.test(value)) continue;
-    if (SHAPE_PROPS.has(prop)) shape.set(prop, prop === 'fill' || prop === 'stroke' ? inputColor(value, colorContext) : value);
-    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, prop === 'color' ? inputColor(value, colorContext) : value);
+    if (SHAPE_PROPS.has(prop)) shape.set(prop, !colorContext.concreteValues && (prop === 'fill' || prop === 'stroke') ? inputColor(value,colorContext) : value);
+    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, !colorContext.concreteValues && prop === 'color' ? inputColor(value,colorContext) : value);
   }
   if (shape.size === 0 && text.size === 0) return NONE;
+  // Resolve only winning declarations; a superseded expression has no paint semantics.
+  if (colorContext.concreteValues) {
+    for (const prop of ['fill','stroke']) {
+      const value = shape.get(prop);
+      if (value !== undefined) shape.set(prop,inputColor(value,colorContext));
+    }
+    const textColor = text.get('fill');
+    if (textColor !== undefined) text.set('fill',inputColor(textColor,colorContext));
+  }
   let shapeCss = '';
   let lineCss = '';
   for (const [prop, value] of shape) {
