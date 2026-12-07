@@ -98,9 +98,10 @@ export interface Palette {
   style: string;
   // Label colors for text on each series, where the contrast of its color is known.
   inks: (string | undefined)[];
+  colors: (string | undefined)[];
 }
 
-const NONE: Palette = { style: '', inks: [] };
+const NONE: Palette = { style: '', inks: [], colors: [] };
 
 // The --pele-series-* declarations for the palette a diagram's theme variables set. An entry
 // that isn't a usable color leaves its series in the theme's color.
@@ -111,16 +112,19 @@ export function palette(type: DiagramType, config: Config, colorContext: ColorCo
   const { list, repeat } = found;
   let style = '';
   const inks: (string | undefined)[] = [];
+  const colors: (string | undefined)[] = [];
   for (let i = 0; i < SLOTS; i++) {
     if (!repeat && i >= list.length) break;
     const accepted = host ? host[i] : safeColor(list[i % list.length]);
     if (accepted === undefined) continue;
     const color = host ? accepted : inputColor(accepted, colorContext);
     style += `;--pele-series-${i + 1}:${color}`;
-    const contrast = host ? rgbaCss(parseColorLiteral(color)!) : color;
+    colors[i] = color;
+    const literal = host || colorContext.concreteValues ? parseColorLiteral(color) : undefined;
+    const contrast = literal ? rgbaCss(literal) : color;
     inks[i] = ink(`;fill:${contrast}`, undefined, colorContext);
   }
-  return style === '' ? NONE : { style: esc(style), inks };
+  return style === '' ? NONE : { style: esc(style), inks, colors };
 }
 
 export const paletteStyle = (colors = new ColorContext()): string => colors.palette.style;

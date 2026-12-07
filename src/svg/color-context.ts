@@ -4,7 +4,9 @@ import type { RenderOptions, ThemeValues } from '../types.js';
 import { validateThemeValues, COLOR_TOKENS, WEIGHT_TOKENS } from './theme-values.js';
 import { defaultMeasurer, Style } from '../text/measurer.js';
 import { palette, type Palette } from './palette.js';
-import { cssColor, cssColorVariables, cssSeriesColor, cssMixSrgb, type ColorSlot } from './colors.js';
+import { cssColor, cssColorVariables, cssSeriesColor, cssMixSrgb, type ColorSlot, COLOR_SLOTS, DEFAULT_SERIES } from './colors.js';
+import { parseColorLiteral, rgbaCss } from './color-literals.js';
+import { num } from './number.js';
 
 import { TITLE_WEIGHT, HEADING_WEIGHT, EXPLICIT_BOLD_WEIGHT, INHERITED_NORMAL_WEIGHT, WEIGHT_FLAGS } from '../text/weight-role.js';
 
@@ -23,12 +25,50 @@ export class ColorContext {
     this.concreteValues = options.concreteValues ?? false;
   }
 
-  // Concrete emission is separate; these methods retain the CSS expression vocabulary.
-  themeColor(slot: ColorSlot): string { return cssColor(slot); }
+  themeColor(slot: ColorSlot): string {
+    if (!this.concreteValues) return cssColor(slot);
+    return this.memo('color:' + slot, () => {
+      const fallback = slot === 'critical' ? '#e45756'
+        : slot === 'foregroundOnLight' ? '#1f1f1f'
+        : slot === 'foregroundOnDark' ? '#fff' : COLOR_SLOTS[slot][2];
+      return rgbaCss(parseColorLiteral(this.themeValues?.[slot] ?? fallback)!);
+    });
+  }
+
+  // Authored expressions remain untouched until the input-expression checkpoint.
   inputColor(value: string): string { return value; }
-  colorVariables(): string { return cssColorVariables(); }
-  seriesColor(index: number): string { return cssSeriesColor(index); }
-  mixSrgb(first: string, second: string, percent: number): string { return cssMixSrgb(first, second, percent); }
+
+  colorVariables(): string {
+    if (!this.concreteValues) return cssColorVariables();
+    // Keep literal aliases for authored styles that reference them.
+    return (Object.keys(COLOR_SLOTS) as (keyof typeof COLOR_SLOTS)[])
+      .map(slot => `--_${COLOR_SLOTS[slot][0]}:${this.themeColor(slot)}`).join(';');
+  }
+
+  seriesColor(index: number): string {
+    if (!this.concreteValues) return cssSeriesColor(index);
+    const k = ((index % 8) + 8) % 8;
+    return this.memo('series:' + k, () => {
+      const selected = this.palette.colors[k] ?? DEFAULT_SERIES[k];
+      const literal = parseColorLiteral(selected);
+      return literal ? rgbaCss(literal) : selected;
+    });
+  }
+
+  mixSrgb(first: string, second: string, percent: number): string {
+    if (!this.concreteValues) return cssMixSrgb(first, second, percent);
+    // Match the percentage serialized by the existing CSS constructor.
+    const weight = Number(num(percent)) / 100;
+    const a = parseColorLiteral(first), b = parseColorLiteral(second);
+    if (!a || !b || !Number.isFinite(weight) || weight < 0 || weight > 1) {
+      throw new Error('Generated sRGB mix requires literal colors and a percentage from 0 to 100');
+    }
+    // CSS sRGB interpolation uses premultiplied alpha, not linear-light RGB.
+    const alpha = a[3] * weight + b[3] * (1 - weight);
+    const channel = (i: number): number => alpha === 0 ? 0
+      : (a[i] * a[3] * weight + b[i] * b[3] * (1 - weight)) / alpha;
+    return rgbaCss([channel(0), channel(1), channel(2), alpha]);
+  }
 
   hostStyle(): string {
     const theme = this.themeValues;
@@ -80,9 +120,7 @@ export class ColorContext {
   }
 
   get palette(): Palette {
-    return this.memo('palette', () => this.type === undefined
-      ? {style:'', inks:[]}
-      : palette(this.type, this.config, this));
+    return this.memo('palette', () => palette(this.type ?? 'info', this.config, this));
   }
 
   // Memoized tables/contrast results cannot capture another compilation's colors.

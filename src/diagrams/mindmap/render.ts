@@ -270,7 +270,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
     // The root is neutral.
     const tint = ` fill="${color}" fill-opacity="${TINT}" stroke="${color}"`;
     let inner = '';
-    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`, colorContext) : drawShape(shape, w[i], h[i], ` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`, ` stroke="${themeColor('border', colorContext)}"`, colorContext);
+    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`, colorContext, false) : drawShape(shape, w[i], h[i], ` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`, ` stroke="${themeColor('border', colorContext)}"`, colorContext);
     else if (pill) inner = `<rect x="${num(-w[i] / 2)}" y="${num(-h[i] / 2)}" width="${num(w[i])}" height="${num(h[i])}" rx="${num(h[i] / 2)}"${tint}/>`;
     let shift = 0;
     if (node.icon && drawn[i]) {

@@ -1,7 +1,7 @@
 import { num } from './number.js';
 import { ColorContext } from './color-context.js';
 
-const SLOTS = {
+export const COLOR_SLOTS = {
   background: ['bg', 'bg', '#fff'],
   foreground: ['fg', 'fg', '#1f1f1f'],
   muted: ['m', 'muted', '#6e6e6e'],
@@ -12,16 +12,16 @@ const SLOTS = {
   accent: ['c', 'accent', '#5b7bd5'],
 } as const;
 
-export type ColorSlot = keyof typeof SLOTS | 'critical' | 'foregroundOnLight' | 'foregroundOnDark';
+export type ColorSlot = keyof typeof COLOR_SLOTS | 'critical' | 'foregroundOnLight' | 'foregroundOnDark';
 
-// Expression construction only. Theme resolution and concrete emission are separate work.
+// Generated operations delegate to the per-compilation emission context.
 export function themeColor(slot: ColorSlot, colors = new ColorContext()): string { return colors.themeColor(slot); }
 export function cssColor(slot: ColorSlot): string {
   switch (slot) {
     case 'critical': return 'var(--pele-critical,#e45756)';
     case 'foregroundOnLight': return 'var(--pele-fg-on-light,#1f1f1f)';
     case 'foregroundOnDark': return 'var(--pele-fg-on-dark,#fff)';
-    default: return `var(--_${SLOTS[slot][0]})`;
+    default: return `var(--_${COLOR_SLOTS[slot][0]})`;
   }
 }
 
@@ -33,15 +33,15 @@ export function inputColor(value: string, colors = new ColorContext()): string {
 
 export function colorVariables(colors = new ColorContext()): string { return colors.colorVariables(); }
 export function cssColorVariables(): string {
-  return Object.values(SLOTS).map(([alias, name, fallback]) => `--_${alias}:var(--pele-${name},${fallback})`).join(';');
+  return Object.values(COLOR_SLOTS).map(([alias, name, fallback]) => `--_${alias}:var(--pele-${name},${fallback})`).join(';');
 }
 
-const SERIES = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#72b7b2', '#eeca3b', '#b279a2', '#9d755d'];
+export const DEFAULT_SERIES = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#72b7b2', '#eeca3b', '#b279a2', '#9d755d'];
 
 export function seriesColor(index: number, colors = new ColorContext()): string { return colors.seriesColor(index); }
 export function cssSeriesColor(index: number): string {
   const k = ((index % 8) + 8) % 8;
-  return `var(--pele-series-${k + 1},${SERIES[k]})`;
+  return `var(--pele-series-${k + 1},${DEFAULT_SERIES[k]})`;
 }
 
 // Percentage of the first color, with the existing coordinate-number serialization.

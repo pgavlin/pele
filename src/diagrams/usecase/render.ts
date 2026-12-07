@@ -152,21 +152,21 @@ function attachEnds(cedges: CEdge[], cnodes: CNode[], views: View[]): void {
 }
 
 // The hollow triangle of a generalization, with its tip at (x, y).
-function extension(x: number, y: number, dx: number, dy: number, color: string, colorContext: ColorContext = new ColorContext()): string {
+function extension(x: number, y: number, dx: number, dy: number, color: string, colorContext: ColorContext = new ColorContext(), hollowFill?: string): string {
   const bx = x - dx * EXTENSION;
   const by = y - dy * EXTENSION;
   const half = EXTENSION * 0.5;
   return `<path class="pele-marker" d="M${num(x)},${num(y)}L${num(bx - dy * half)},${num(by + dx * half)}L${num(
     bx + dy * half
-  )},${num(by - dx * half)}Z" fill="${themeColor('background', colorContext)}" stroke="${color}" stroke-linejoin="round"/>`;
+  )},${num(by - dx * half)}Z" fill="${hollowFill ?? themeColor('background', colorContext)}" stroke="${color}" stroke-linejoin="round"/>`;
 }
 
 function trim(type: string): number {
   return type === 'extension' ? EXTENSION : markerTrim(type);
 }
 
-function mark(type: string, x: number, y: number, dx: number, dy: number, color: string, stroke?: string, colorContext: ColorContext = new ColorContext()): string {
-  return type === 'extension' ? extension(x, y, dx, dy, color, colorContext) : marker(type, x, y, dx, dy, color, stroke);
+function mark(type: string, x: number, y: number, dx: number, dy: number, color: string, stroke?: string, colorContext: ColorContext = new ColorContext(), hollowFill?: string): string {
+  return type === 'extension' ? extension(x, y, dx, dy, color, colorContext, hollowFill) : marker(type, x, y, dx, dy, color, stroke);
 }
 
 function figure(view: View, icons: IconResolver | undefined, colorContext: ColorContext = new ColorContext()): string {
@@ -520,11 +520,13 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     }
     // Mermaid animates these dashes. A still picture keeps the dashes.
     const dashes = edge.internal ? '2 3' : edge.pattern === 'dotted' ? '5 4' : edge.animate ? '9 5' : '';
-    const marks = mark(startType, path.sx, path.sy, path.sdx, path.sdy, color, undefined, colorContext) + mark(endType, path.ex, path.ey, path.edx, path.edy, color, undefined, colorContext);
+    // Concrete colors can coincide across roles; recolor only genuinely hollow markers.
+    const hollowFill = colorContext.concreteValues && under && over ? /[\";]fill:([^;\"]*)/.exec(under.shape)?.[1].trim() : undefined;
+    const marks = mark(startType, path.sx, path.sy, path.sdx, path.sdy, color, undefined, colorContext, hollowFill) + mark(endType, path.ex, path.ey, path.edx, path.edy, color, undefined, colorContext, hollowFill);
     edgesOut +=
       `<g class="pele-edge pele-${edge.relationshipType}${classNames(edge.classes.replace(/^default relationship relationship-\S+\s?/, ''))}" data-id="${escText(edge.id)}"${over ? ` stroke="${over}"` : ''}${style?.line ?? ''}>` +
       `<path d="${path.d}"${dashes ? ` stroke-dasharray="${dashes}"` : ''}/>` +
-      (under && over ? hollowOn(marks, under, colorContext) : marks) +
+      (under && over && !colorContext.concreteValues ? hollowOn(marks, under, colorContext) : marks) +
       '</g>';
     if (label.width > 0) {
       const x = ce.labelX;

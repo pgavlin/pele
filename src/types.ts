@@ -42,7 +42,8 @@ export interface ThemeValues {
 
 export interface RenderOptions {
   themeValues?: ThemeValues;
-  // Declared for the next emission checkpoint; not implemented yet.
+  // Resolve generated theme/series/contrast colors and sRGB mixes to literals.
+  // Authored expressions and font/weight/radius CSS are not resolved yet.
   concreteValues?: boolean;
   // Declared for separate math-policy work; not enforced yet.
   mathMode?: MathMode;

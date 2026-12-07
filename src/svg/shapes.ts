@@ -15,7 +15,7 @@ export const PAD_X = 18;
 export const PAD_Y = 12;
 
 type Sizer = (tw: number, th: number) => ShapeSize;
-type Drawer = (w: number, h: number, a: string, line: string) => string;
+type Drawer = (w: number, h: number, a: string, line: string, borderStroke?: boolean) => string;
 
 // Distance from the bounding box to the outline on a side: 0 top, 1 right, 2 bottom, 3 left.
 // `t` is how far along the side from its middle, to the right or down.
@@ -407,10 +407,11 @@ function shapeDefinitions(colorContext: ColorContext = new ColorContext()): Reco
     },
   },
   datastore: {
+    // Only the default border is suppressed, not a coincident series-color stroke.
     size: box,
     span: flat,
-    draw: (w, h, a, line) =>
-      rect(w, h, a.replace(`stroke="${themeColor('border', colorContext)}"`, 'stroke="none"')) +
+    draw: (w, h, a, line, borderStroke = true) =>
+      rect(w, h, borderStroke ? a.replace(`stroke="${themeColor('border', colorContext)}"`, 'stroke="none"') : a) +
       `<path d="M${num(-w / 2)},${num(-h / 2)}H${num(w / 2)}M${num(-w / 2)},${num(h / 2)}H${num(w / 2)}" fill="none"${line}/>`,
   },
   folder: {
@@ -653,8 +654,8 @@ export function shapeSize(shape: string, tw: number, th: number, colorContext: C
   return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).size(tw, th);
 }
 
-export function drawShape(shape: string, w: number, h: number, a: string, line: string, colorContext: ColorContext = new ColorContext()): string {
-  return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).draw(w, h, a, line);
+export function drawShape(shape: string, w: number, h: number, a: string, line: string, colorContext: ColorContext = new ColorContext(), borderStroke = true): string {
+  return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).draw(w, h, a, line, borderStroke);
 }
 
 export function shapeInset(shape: string, w: number, h: number, side: number, t = 0, colorContext: ColorContext = new ColorContext()): number {

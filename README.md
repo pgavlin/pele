@@ -80,9 +80,9 @@ Charts use `--pele-series-1` through `--pele-series-8`. Colors adapt to theme ch
 
 ## Fork theme inputs
 
-`themeValues` supplies explicit host theme values in the existing CSS-dependent
-output mode. `concreteValues` and `mathMode` remain declarations only: concrete
-emission and math-policy enforcement are separate checkpoints.
+`themeValues` supplies explicit host theme values. Output is CSS-dependent by
+default; `concreteValues: true` currently resolves generated colors only (details
+below). `mathMode` remains a declaration only; math-policy enforcement is separate.
 
 ```ts
 import type { RenderOptions, ThemeValues } from 'pele';
@@ -129,12 +129,35 @@ defaults. Existing input filtering/fallback is unchanged.
 
 Supplied values are emitted as root-level `--pele-*` declarations in a fixed order.
 Normal browser cascade rules still apply; this is not forced recoloring or a
-security policy. Omitted fields retain their existing behavior, and omitted/empty
-themeValues preserve output byte-for-byte. Weight choices affect measurement as
+security policy. With concreteValues omitted or false, omitted fields retain their
+existing behavior, and omitted/empty themeValues preserve output byte-for-byte. Weight choices affect measurement as
 well as emitted tokens. Internal title/heading/explicit-weight markers are removed
 before invoking the host's TextMeasurer, which still sees the existing public
 style bits. External CSS can still override emitted values; Pele cannot measure
 such later page-style changes.
+
+### Generated concrete colors
+
+With `concreteValues: true`, generated theme slots, selected series colors, contrast
+colors and sRGB mixes are emitted as `rgba()` literals, using the same host/source/
+default precedence. Alpha is preserved, not flattened against a canvas. Mixes use
+encoded sRGB with premultiplied alpha and the same percentage rounding as the CSS
+constructor. Fully transparent mixes produce transparent black.
+
+This is an intermediate emission checkpoint, **not fully CSS-free SVG**. Authored
+Mermaid styles remain unchanged. Palette literals are normalized when selected by
+generated series operations, but accepted source expressions (including var,
+light-dark and color-mix) pass through unchanged; they are not evaluated or rejected
+yet. Literal private color aliases and existing public token declarations remain
+available for authored references. Font, weight and radius CSS, standard SVG
+inheritance such as icon currentColor, and math output are also unchanged.
+Generated literal paint attributes no longer follow color-token overrides, though
+ordinary CSS fill/stroke rules can still override SVG presentation attributes.
+
+Resolution happens at generated-operation boundaries, not by rewriting finished
+SVG. Compilations can alternate or nest CSS/concrete modes without sharing palettes
+or contrast state. Authored-expression resolution and the remaining CSS-dependent
+values are separate checkpoints; Flow's pinned bundle is not updated by this work.
 
 All new types are exported by both `pele` and `pele/core`. The intended
 `mathMode` values are `'disabled'`, `'svg'`, and `'svg-or-html'`, but are not yet
