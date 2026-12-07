@@ -32,6 +32,8 @@ describe('concrete font, weight and radius emission', () => {
     expect(svg).not.toContain('var(');
     const result = render('flowchart LR\n A --> B',{...options,concreteValues:true,fontFamily:'"Body Font", sans-serif'});
     expect(result.svg).toContain('font-family:&quot;Body Font&quot;, sans-serif');
+    expect(result.svg).toContain('font-size:16px;font-style:normal;font-weight:normal;');
+    expect(result.svg).not.toMatch(/(?:^|;)font:/);
     expect(result.svg).not.toContain('--_');
   });
 

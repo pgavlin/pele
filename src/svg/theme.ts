@@ -54,7 +54,7 @@ function families(list: string | undefined, generic: string): string {
 // others. The rest of what text inherits is pinned, as none of it was measured.
 export function fontStyle(size: number, family: string | undefined, mono: string | undefined, colorContext: ColorContext = new ColorContext()): string {
   if (colorContext.concreteValues) return (
-    `;font:${size}px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;` +
+    `;font-size:${size}px;font-style:normal;font-weight:normal;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;` +
     `font-family:${families(family,'sans-serif')}`
   );
   return (

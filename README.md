@@ -166,7 +166,8 @@ parsers and acceptance filters are unchanged: only expressions they already acce
 reach evaluation. In particular, this does not add new per-family Mermaid syntax.
 
 Generated font families use explicit validated option lists (sans-serif/monospace
-fallbacks), weights use normal/bold values, and rounded shapes use numeric rx
+fallbacks), with font-size/style/weight emitted as longhands rather than font shorthand.
+Weights use normal/bold values, and rounded shapes use numeric rx
 attributes. Host zero/fractional radii and the existing tiny-treemap cap are preserved.
 Authored CSS overrides still take precedence over generated presentation attributes.
 Weights affect measurement as well as SVG, including explicit normal headings.
