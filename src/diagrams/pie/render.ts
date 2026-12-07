@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -132,7 +133,7 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
     angle = end;
   });
   if (slices === '') {
-    slices = `<circle class="pele-slice" r="${radius}" fill="none" stroke="var(--_b)"/>`;
+    slices = `<circle class="pele-slice" r="${radius}" fill="none" stroke="${themeColor('border')}"/>`;
   }
 
   let legendOut = '';
@@ -164,9 +165,9 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
   const totalHeight = Math.ceil(height + titleHeight + 2 * pad);
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    `<g class="pele-slices" transform="translate(${num(cx)},${num(cy)})" stroke="var(--_bg)" stroke-width="1" stroke-linejoin="round">${slices}</g>` +
+    `<g class="pele-slices" transform="translate(${num(cx)},${num(cy)})" stroke="${themeColor('background')}" stroke-width="1" stroke-linejoin="round">${slices}</g>` +
     (labels
-      ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle" fill="var(--_bg)">${labels}</g>`
+      ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle" fill="${themeColor('background')}">${labels}</g>`
       : '') +
     (outside
       ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle">${outside}</g>`

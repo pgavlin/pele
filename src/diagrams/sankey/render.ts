@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -186,11 +187,11 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
     const { value, after, y } = label;
     const x = after ? node.x + nodeWidth + LABEL_GAP : node.x - LABEL_GAP;
     const position = ` x="${num(x)}" y="${num(y + small * 0.35)}" text-anchor="${after ? 'start' : 'end'}"`;
-    const text = esc(name) + (value ? ` <tspan class="pele-sankey-value" fill="var(--_m)">${esc(value)}</tspan>` : '');
+    const text = esc(name) + (value ? ` <tspan class="pele-sankey-value" fill="${themeColor('muted')}">${esc(value)}</tspan>` : '');
     labelsOut +=
       `<g class="pele-label" data-id="${escText(id)}">` +
       (outlined
-        ? `<text${position} fill="none" stroke="var(--_bg)" stroke-width="3" stroke-linejoin="round">${esc(name)}${
+        ? `<text${position} fill="none" stroke="${themeColor('background')}" stroke-width="3" stroke-linejoin="round">${esc(name)}${
             value ? ' ' + esc(value) : ''
           }</text>`
         : '') +

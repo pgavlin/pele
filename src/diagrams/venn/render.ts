@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { ink } from '../../svg/ink.js';
@@ -196,7 +197,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
       const attrs =
         line.id === undefined
           ? ` class="pele-label"${line.size === size ? '' : ` font-size="${line.size}"`}${color ? ` fill="${color}"` : ''}${own}`
-          : ` class="pele-venn-text" data-id="${escText(line.id)}" font-size="${tiny}" fill="${color ?? 'var(--_m)'}"${own}`;
+          : ` class="pele-venn-text" data-id="${escText(line.id)}" font-size="${tiny}" fill="${color ?? themeColor('muted')}"${own}`;
       content += labelSvg(line.label, x, y + line.label.height / 2, attrs);
       y += line.label.height;
     }

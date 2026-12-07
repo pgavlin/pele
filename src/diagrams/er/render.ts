@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
 import type { Config } from '../../preprocess.js';
@@ -36,7 +37,7 @@ const NO_WRAP = 1e6;
 const NO_LOOPS: Loop[] = [];
 const PORT_GAP = 18;
 const PORT_MARGIN = 14;
-const BOX_ATTRS = ' fill="var(--_s)" stroke="var(--_b)"';
+const BOX_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
 
 function numberOption(config: Config, key: string, fallback: number): number {
   const value = (config.er as Config | undefined)?.[key];
@@ -335,8 +336,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       if (paints(view.style.shape)) fills.push({ box: [x, y, x + c.w, y + c.h], shape: view.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${escText(node.id)}">` +
-        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="var(--_a)"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="var(--_b)"${rounded(view.style.shape)}/>` +
-        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, 'var(--_m)')}${view.style.text}`, icons) +
+        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(view.style.shape)}/>` +
+        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted'))}${view.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -347,7 +348,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
     const y0 = -h / 2;
     const text = view.style.text;
     const color = inkFill(view.style);
-    const muted = color || ' fill="var(--_m)"';
+    const muted = color || ` fill="${themeColor('muted')}"`;
     const shape = `x="${num(x0)}" y="${num(y0)}" width="${num(w)}" height="${num(h)}"`;
     let name = labelSvg(view.label, 0, view.rows.length > 0 ? y0 + view.headH / 2 : 0, ` class="pele-label"${color}${text}`, icons);
     const display = decodeEntities(node.alias || node.label);
@@ -364,7 +365,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       body = `<rect ${shape}${rounded(BOX_ATTRS + view.style.shape)}/>` + name;
     } else {
       const rowLine = Math.round(view.rowSize * 1.5);
-      const lineColor = view.style.stroke ? esc(view.style.stroke) : 'var(--_b)';
+      const lineColor = view.style.stroke ? esc(view.style.stroke) : themeColor('border');
       let stripes = '';
       let cells = '';
       let y = y0 + view.headH;
@@ -393,14 +394,14 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       const dividerY = num(y0 + view.headH);
       // Keep row shading light on light fills and dark on dark fills to preserve text contrast.
       const tone = ink(view.style.shape);
-      const shade = tone === ON_LIGHT ? ON_DARK : tone === ON_DARK ? ON_LIGHT : 'var(--_bg)';
+      const shade = tone === ON_LIGHT ? ON_DARK : tone === ON_DARK ? ON_LIGHT : themeColor('background');
       body =
         `<rect ${shape}${rounded(BOX_ATTRS + view.style.shape)}/>` +
         // Over a fill the diagram chose, the shading is a tint of that fill. The opacity is on the
         // group because the two parts of the last row overlap.
         `<g class="pele-er-stripes" fill="${shade}"${view.style.shape.includes('fill:') ? ' opacity="0.6"' : ''}>${stripes}</g>` +
         `<path class="pele-er-divider" d="M${num(x0)},${dividerY}H${num(x0 + w)}" stroke="${lineColor}"/>` +
-        `<rect ${shape} fill="none" stroke="var(--_b)"${rounded(view.style.line)}/>` +
+        `<rect ${shape} fill="none" stroke="${themeColor('border')}"${rounded(view.style.line)}/>` +
         name +
         `<g class="pele-er-attributes" font-size="${view.rowSize}">${cells}</g>`;
     }
@@ -506,7 +507,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${smallSize}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );

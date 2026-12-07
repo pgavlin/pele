@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -167,8 +168,8 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
     `<g transform="${origin}">` +
-    (grid ? `<g class="pele-graticule" fill="none" stroke="var(--_a)">${grid}</g>` : '') +
-    (spokes ? `<path class="pele-axes" d="${spokes}" fill="none" stroke="var(--_b)"/>` : '') +
+    (grid ? `<g class="pele-graticule" fill="none" stroke="${themeColor('surfaceAlt')}">${grid}</g>` : '') +
+    (spokes ? `<path class="pele-axes" d="${spokes}" fill="none" stroke="${themeColor('border')}"/>` : '') +
     (shapes ? `<g class="pele-curves" fill-opacity="0.2" stroke-width="1.5" stroke-linejoin="round">${shapes}</g>` : '') +
     (labels ? `<g class="pele-axis-labels" font-size="${small}">${labels}</g>` : '') +
     (legendOut ? `<g class="pele-legend" font-size="${small}">${legendOut}</g>` : '') +

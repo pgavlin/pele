@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type Dir } from '../../layout/compound.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -297,7 +298,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
         `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}"${rounded(
           tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style) + view.style.shape
         )}/>` +
-        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, 'var(--_m)')}${view.style.text}`, icons) +
+        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted'))}${view.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -357,7 +358,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
         : undefined;
     const endType = edge.arrowTypeEnd;
     const over = overFills(path.d, [path.ex, path.ey], fills, style?.line, path.tokens);
-    const color = over || (style?.stroke ? esc(style.stroke) : 'var(--_l)');
+    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line'));
     const kind = edge.thickness === 'dotted' ? 'reference' : endType === 'arrow_cross' ? 'failure' : 'sequence';
     const classes = classNames(edge.classes.replace(/edge-thickness-normal|edge-pattern-solid|flowchart-link/g, ''));
     if (over === '') casings += edgeCasing(path, 'none', endType, style?.line);
@@ -403,7 +404,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );

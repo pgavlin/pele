@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
 import type { Config } from '../../preprocess.js';
@@ -28,7 +29,7 @@ const ROW_PAD = 8;
 const FOLD = 9;
 const EXTENSION = 12;
 const PORT_GAP = 14;
-const SHAPE_ATTRS = ' fill="var(--_s)" stroke="var(--_b)"';
+const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
 
 const enum Kind {
   Actor,
@@ -154,7 +155,7 @@ function extension(x: number, y: number, dx: number, dy: number, color: string):
   const half = EXTENSION * 0.5;
   return `<path class="pele-marker" d="M${num(x)},${num(y)}L${num(bx - dy * half)},${num(by + dx * half)}L${num(
     bx + dy * half
-  )},${num(by - dx * half)}Z" fill="var(--_bg)" stroke="${color}" stroke-linejoin="round"/>`;
+  )},${num(by - dx * half)}Z" fill="${themeColor('background')}" stroke="${color}" stroke-linejoin="round"/>`;
 }
 
 function trim(type: string): number {
@@ -168,17 +169,17 @@ function mark(type: string, x: number, y: number, dx: number, dy: number, color:
 function figure(view: View, icons: IconResolver | undefined): string {
   const node = view.node;
   const shape = view.style.shape;
-  const line = ` fill="none" stroke="var(--_b)"${view.style.line}`;
+  const line = ` fill="none" stroke="${themeColor('border')}"${view.style.line}`;
   let head = -21;
   let radius = 9;
   let out: string;
   if (node.actorType === 'hollow') {
     radius = 8;
     out =
-      `<circle cy="-21" r="8" fill="var(--_bg)" stroke="var(--_b)"${shape}/>` +
-      `<path d="M-20,-9H20V0H5.5L20,15.5L12,25.5L0,12L-12,25.5L-20,15.5L-5.5,0H-20Z" fill="var(--_bg)" stroke="var(--_b)" stroke-linejoin="round"${shape}/>`;
+      `<circle cy="-21" r="8" fill="${themeColor('background')}" stroke="${themeColor('border')}"${shape}/>` +
+      `<path d="M-20,-9H20V0H5.5L20,15.5L12,25.5L0,12L-12,25.5L-20,15.5L-5.5,0H-20Z" fill="${themeColor('background')}" stroke="${themeColor('border')}" stroke-linejoin="round"${shape}/>`;
   } else if (node.actorType === 'awesome') {
-    out = `<path d="M0,-30A11,11 0 1 1 0,-8A11,11 0 1 1 0,-30ZM-20,25C-20,9 -12,-3 0,-3C12,-3 20,9 20,25C20,28 18,30 15,30H-15C-18,30 -20,28 -20,25Z" fill="var(--_b)"${shape}/>`;
+    out = `<path d="M0,-30A11,11 0 1 1 0,-8A11,11 0 1 1 0,-30ZM-20,25C-20,9 -12,-3 0,-3C12,-3 20,9 20,25C20,28 18,30 15,30H-15C-18,30 -20,28 -20,25Z" fill="${themeColor('border')}"${shape}/>`;
   } else if (node.actorType === 'icon') {
     head = -14;
     radius = 12;
@@ -351,7 +352,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     const textAttrs = view.style.text;
     const shape = view.style.shape;
     const color = inkFill(view.style);
-    const muted = color || ' fill="var(--_m)"';
+    const muted = color || ` fill="${themeColor('muted')}"`;
     const w = view.w;
     const h = view.h;
 
@@ -359,7 +360,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const x = c.x - c.w / 2;
       const y = c.y - c.h / 2;
       if (paints(shape)) fills.push({ box: [x, y, x + c.w, y + c.h], shape });
-      const box = ` fill="var(--_a)"${setsFill(shape) ? '' : ' fill-opacity="0.5"'} stroke="var(--_b)"${shape}`;
+      const box = ` fill="${themeColor('surfaceAlt')}"${setsFill(shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${shape}`;
       const titleAttrs = ` class="pele-cluster-label"${muted}${textAttrs}`;
       let body: string;
       if (node.boundaryType === 'package') {
@@ -386,7 +387,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const stereotypeY = top + FIGURE_H + FIGURE_GAP + view.stereotype.height / 2;
       body =
         `<g class="pele-actor-figure" transform="translate(0,${num(top + FIGURE_H / 2)})">${figure(view, icons)}</g>` +
-        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="var(--_m)"`, icons) +
+        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="${themeColor('muted')}"`, icons) +
         labelSvg(view.label, 0, h / 2 - view.label.height / 2, ` class="pele-label"${textAttrs}`, icons);
     } else if (view.kind === Kind.Json) {
       kind = 'pele-json';
@@ -404,7 +405,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       }
       body =
         `<rect x="${num(x0)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(SHAPE_ATTRS + shape)}/>` +
-        `<path class="pele-json-lines" d="${lines}" fill="none" stroke="var(--_b)"${view.style.line}/>` +
+        `<path class="pele-json-lines" d="${lines}" fill="none" stroke="${themeColor('border')}"${view.style.line}/>` +
         labelSvg(view.label, 0, -h / 2 + view.headH / 2, ` class="pele-label" font-weight="var(--_hw)"${color}${textAttrs}`, icons) +
         `<g font-size="${small}">${cells}</g>`;
     } else {
@@ -418,15 +419,15 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
           const from = w / 2 - 15;
           const to = w / 2 - 5;
           const arc = (at: number): number => (h / 2) * Math.sqrt(1 - (at / (w / 2)) ** 2);
-          outline += `<path class="pele-business" d="M${num(from)},${num(arc(from))}L${num(to)},${num(-arc(to))}" fill="none" stroke="var(--_b)"${view.style.line}/>`;
+          outline += `<path class="pele-business" d="M${num(from)},${num(arc(from))}L${num(to)},${num(-arc(to))}" fill="none" stroke="${themeColor('border')}"${view.style.line}/>`;
         }
       } else if (node.shape === 'note') {
         kind = 'pele-note';
         const r = w / 2;
         const b = h / 2;
         outline =
-          `<path d="M${num(-r)},${num(-b)}H${num(r - FOLD)}L${num(r)},${num(FOLD - b)}V${num(b)}H${num(-r)}Z" fill="var(--_a)" stroke="var(--_b)" stroke-linejoin="round"${shape}/>` +
-          `<path d="M${num(r - FOLD)},${num(-b)}V${num(FOLD - b)}H${num(r)}" fill="none" stroke="var(--_b)" stroke-linejoin="round"${view.style.line}/>`;
+          `<path d="M${num(-r)},${num(-b)}H${num(r - FOLD)}L${num(r)},${num(FOLD - b)}V${num(b)}H${num(-r)}Z" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}" stroke-linejoin="round"${shape}/>` +
+          `<path d="M${num(r - FOLD)},${num(-b)}V${num(FOLD - b)}H${num(r)}" fill="none" stroke="${themeColor('border')}" stroke-linejoin="round"${view.style.line}/>`;
       } else {
         kind = 'pele-usecase';
         outline = `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(SHAPE_ATTRS + shape)}/>`;
@@ -509,9 +510,9 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     }
     const under = fillUnder(path.d, [path.sx, path.sy, path.ex, path.ey], fills, path.tokens);
     const over = under ? edgeInk(under, style?.line) : under;
-    const color = over || (style?.stroke ? esc(style.stroke) : 'var(--_l)');
+    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line'));
     if (over === '') {
-      const bg = 'var(--_bg)';
+      const bg = themeColor('background');
       casings += casing(path.d, mark(startType, path.sx, path.sy, path.sdx, path.sdy, bg, bg) + mark(endType, path.ex, path.ey, path.edx, path.edy, bg, bg), style?.line);
     }
     // Mermaid animates these dashes. A still picture keeps the dashes.
@@ -526,7 +527,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const x = ce.labelX;
       const y = ce.labelY;
       const semantic = edge.relationshipType === 'include' || edge.relationshipType === 'extend';
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, (semantic ? ' fill="var(--_m)"' : '') + (style?.text ?? ''), icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, (semantic ? ` fill="${themeColor('muted')}"` : '') + (style?.text ?? ''), icons);
     }
   }
 
@@ -540,7 +541,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );

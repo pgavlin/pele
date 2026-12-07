@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
 import { PeleError } from '../../errors.js';
 import type { Config } from '../../preprocess.js';
@@ -137,7 +138,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     if (startArrow && careful) taken.push(r.sx - ARROW, r.sy - ARROW, r.sx + ARROW, r.sy + ARROW);
     if (endArrow && careful) taken.push(r.ex - ARROW, r.ey - ARROW, r.ex + ARROW, r.ey + ARROW);
     const over = overFills(r.d, [r.sx, r.sy, r.ex, r.ey], fills, style.line);
-    const color = over || (style.stroke ? esc(style.stroke) : 'var(--_l)');
+    const color = over || (style.stroke ? esc(style.stroke) : themeColor('line'));
     if (over === '') casings += edgeCasing(r, startArrow ? 'arrow_point' : 'none', endArrow ? 'arrow_point' : 'none', style.line);
     edgesOut +=
       `<g class="pele-edge" data-id="${escText(rel.from + '-' + rel.to)}"${over ? ` stroke="${over}"` : ''}${style.line}><path d="${r.d}"/>` +
@@ -214,10 +215,10 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     labelsOut +=
       `<g class="pele-edge-label" data-id="${escText(id)}">` +
       (rel.descr ? `<title>${escText(rel.descr)}</title>` : '') +
-      `<rect x="${num(cx - lw / 2)}" y="${num(top)}" width="${num(lw)}" height="${num(lh)}" rx="3" fill="var(--_bg)"/>` +
+      `<rect x="${num(cx - lw / 2)}" y="${num(top)}" width="${num(lw)}" height="${num(lh)}" rx="3" fill="${themeColor('background')}"/>` +
       link(
         labelSvg(label, cx, top + label.height / 2, style.text) +
-          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="var(--_m)"${style.text}`),
+          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="${themeColor('muted')}"${style.text}`),
         rel.link,
         id,
         links,
@@ -235,7 +236,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       const x = group.x + group.headX;
       let y = group.y + HEAD_TOP;
       const color = inkFill(style) + style.text;
-      const muted = inkFill(style, 'var(--_m)') + style.text;
+      const muted = inkFill(style, themeColor('muted')) + style.text;
       let text = leftLabelSvg(group.labels[0], x, y, ` class="pele-cluster-label" font-weight="var(--_hw)"${color}`);
       y += group.labels[0].height;
       text += leftLabelSvg(group.labels[1], x, y, ` class="pele-c4-type" font-size="${small}"${muted}`);
@@ -243,7 +244,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       text += leftLabelSvg(group.labels[2], x, y, ` class="pele-c4-descr" font-size="${small}"${muted}`);
       clusters +=
         `<g class="pele-cluster pele-c4-${boundary.nodeType ? 'node' : 'boundary'}" data-id="${escText(boundary.alias)}">` +
-        `<rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.w)}" height="${num(group.h)}" fill="none" stroke="var(--_b)"${
+        `<rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.w)}" height="${num(group.h)}" fill="none" stroke="${themeColor('border')}"${
           boundary.nodeType ? '' : ' stroke-dasharray="6 4"'
         }${rounded(style.shape)}/>` +
         link(text, boundary.link, boundary.alias, links, options) +
@@ -253,12 +254,12 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       const shape = node.shape;
       const external = shape.kind.startsWith('external');
       const style = userStyle(shape.bgColor, shape.borderColor, shape.fontColor);
-      const stroke = ' stroke="var(--_b)"' + (external ? ' stroke-dasharray="4 3"' : '');
+      const stroke = ` stroke="${themeColor('border')}"` + (external ? ' stroke-dasharray="4 3"' : '');
       const { w, h, form, labels } = node;
       const dx = form === 'h-cyl' ? -queueRx(h) / 2 : 0;
       const dy = form === 'person' ? HEAD / 2 : form === 'cyl' ? cylRy(w) / 2 : 0;
       const color = inkFill(style) + style.text;
-      const muted = inkFill(style, 'var(--_m)') + style.text;
+      const muted = inkFill(style, themeColor('muted')) + style.text;
       let y = dy - node.textH / 2;
       let text = labelSvg(labels[0], dx, y + labels[0].height / 2, ` class="pele-c4-type" font-size="${small - 1}"${muted}`);
       y += labels[0].height;
@@ -301,7 +302,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       `<g transform="translate(${num(ox)},${num(oy)})">` +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (nodesOut ? `<g class="pele-nodes">${nodesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
       '</g>'

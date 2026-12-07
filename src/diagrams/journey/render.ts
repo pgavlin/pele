@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -28,9 +29,9 @@ const MOUTHS = { happy: 'M-5,2A6,6 0 0 0 5,2', neutral: 'M-4.5,4.5H4.5', sad: 'M
 function face(x: number, y: number, mood: keyof typeof MOUTHS): string {
   return (
     `<g class="pele-face pele-face-${mood}" transform="translate(${num(x)},${num(y)})">` +
-    `<circle r="${FACE}" fill="var(--_bg)" stroke="var(--_l)"/>` +
-    `<g fill="var(--_l)">${EYES}</g>` +
-    `<path d="${MOUTHS[mood]}" fill="none" stroke="var(--_l)" stroke-linecap="round"/>` +
+    `<circle r="${FACE}" fill="${themeColor('background')}" stroke="${themeColor('line')}"/>` +
+    `<g fill="${themeColor('line')}">${EYES}</g>` +
+    `<path d="${MOUTHS[mood]}" fill="none" stroke="${themeColor('line')}" stroke-linecap="round"/>` +
     '</g>'
   );
 }
@@ -132,8 +133,8 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
       scale += `<text x="${num(left - 12)}" y="${num(y + tiny * 0.35)}">${score}</text>`;
     }
     body +=
-      `<path class="pele-grid" d="${grid}" fill="none" stroke="var(--_a)"/>` +
-      `<g class="pele-scale" font-size="${tiny}" text-anchor="end" fill="var(--_m)">${scale}</g>`;
+      `<path class="pele-grid" d="${grid}" fill="none" stroke="${themeColor('surfaceAlt')}"/>` +
+      `<g class="pele-scale" font-size="${tiny}" text-anchor="end" fill="${themeColor('muted')}">${scale}</g>`;
 
     let line = '';
     let stems = '';
@@ -154,20 +155,20 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
       const step = Math.min(DOT_STEP, (cardW - 2 * PAD_X - 2 * DOT) / Math.max(people.length - 1, 1));
       people.forEach((name, k) => {
         dots +=
-          `<circle class="pele-actor" cx="${num(cx + (k - (people.length - 1) / 2) * step)}" cy="${num(cardsY + cardH - PAD_Y - DOT)}" r="${DOT}" fill="${seriesColor(actor.get(name) ?? 0)}" stroke="var(--_s)">` +
+          `<circle class="pele-actor" cx="${num(cx + (k - (people.length - 1) / 2) * step)}" cy="${num(cardsY + cardH - PAD_Y - DOT)}" r="${DOT}" fill="${seriesColor(actor.get(name) ?? 0)}" stroke="${themeColor('surface')}">` +
           `<title>${escText(name)}</title></circle>`;
       });
       cards.push(
         `<g class="pele-node pele-task" data-id="${escText(task.task.trim())}">` +
-          `<rect x="${num(x)}" y="${num(cardsY)}" width="${num(cardW)}" height="${num(cardH)}" fill="var(--_s)" stroke="var(--_b)"${ROUNDED}/>` +
+          `<rect x="${num(x)}" y="${num(cardsY)}" width="${num(cardW)}" height="${num(cardH)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
           labelSvg(labels[i], cx, cardsY + PAD_Y + textH / 2, ` font-size="${small}"`) +
           dots +
           '</g>'
       );
     });
     body +=
-      `<path class="pele-stems" d="${stems}" fill="none" stroke="var(--_b)" stroke-dasharray="2 3"/>` +
-      (n > 1 ? `<path class="pele-edge" d="${line}" fill="none" stroke="var(--_l)" stroke-linejoin="round"/>` : '') +
+      `<path class="pele-stems" d="${stems}" fill="none" stroke="${themeColor('border')}" stroke-dasharray="2 3"/>` +
+      (n > 1 ? `<path class="pele-edge" d="${line}" fill="none" stroke="${themeColor('line')}" stroke-linejoin="round"/>` : '') +
       faces;
 
     for (const run of runs) {
@@ -180,7 +181,7 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
       const w = run.count * pitch - GAP;
       body +=
         `<g class="pele-cluster pele-section" data-id="${escText(tasks[run.start].section.trim())}">` +
-        `<rect x="${num(x)}" y="${num(top)}" width="${num(w)}" height="${num(bandH)}" fill="var(--_a)"${ROUNDED}/>` +
+        `<rect x="${num(x)}" y="${num(top)}" width="${num(w)}" height="${num(bandH)}" fill="${themeColor('surfaceAlt')}"${ROUNDED}/>` +
         labelSvg(run.label, x + w / 2, top + bandH / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
         members +
         '</g>';
@@ -245,7 +246,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions): Rendered 
     let h = 2 * PAD_Y + textH;
     for (const person of people) h += Math.max(16, person.label.height) + 4;
     const w = Math.max(room, label.width + 72);
-    body += `<g class="pele-node pele-journey-step" data-id="${index}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="var(--_s)" stroke="var(--_b)"${ROUNDED}/>`;
+    body += `<g class="pele-node pele-journey-step" data-id="${index}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>`;
     body += labelSvg(label, pad + PAD_X + label.width / 2, y + PAD_Y + label.height / 2, ' class="pele-label"');
     const cx = pad + w - 28;
     body += face(cx, y + PAD_Y + FACE, task.score > 3 ? 'happy' : task.score < 3 ? 'sad' : 'neutral');
@@ -259,7 +260,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions): Rendered 
     }
     body += '</g>';
     y += h;
-    if (index + 1 < model.tasks.length) body += `<path class="pele-edge" d="M${num(pad + w / 2)},${num(y)}v16" fill="none" stroke="var(--_l)"/>`;
+    if (index + 1 < model.tasks.length) body += `<path class="pele-edge" d="M${num(pad + w / 2)},${num(y)}v16" fill="none" stroke="${themeColor('line')}"/>`;
     y += 16;
     width = Math.max(width, w);
   });

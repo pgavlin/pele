@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -17,8 +18,8 @@ import type { Block, BlockModel } from './types.js';
 const GAP = 12;
 const WRAP = 200;
 const CORNER = 8;
-const SHAPE_ATTRS = ' fill="var(--_s)" stroke="var(--_b)"';
-const LINE_ATTRS = ' stroke="var(--_b)"';
+const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+const LINE_ATTRS = ` stroke="${themeColor('border')}"`;
 const NO_CLASSES: string[] = [];
 const NO_BLOCKS: Block[] = [];
 const NO_HEIGHTS: number[] = [];
@@ -720,8 +721,8 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       if (paints(v.style.shape)) fills.push({ box: [v.x - v.w / 2, top, v.x + v.w / 2, top + v.h], shape: v.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="var(--_a)"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="var(--_b)"${rounded(v.style.shape)}/>` +
-        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, 'var(--_m)')}${v.style.text}`, icons) +
+        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(v.style.shape)}/>` +
+        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, themeColor('muted'))}${v.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -771,8 +772,8 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     edges +=
       `<g class="pele-edge" data-id="${id}"${over ? ` stroke="${over}"` : ''}>` +
       `<path d="${path.d}"${edge.thickness === 'thick' ? ' stroke-width="2.5"' : ''}${edge.pattern === 'dotted' ? ' stroke-dasharray="3 4"' : ''}/>` +
-      marker(startType, path.sx, path.sy, path.sdx, path.sdy, over || 'var(--_l)') +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, over || 'var(--_l)') +
+      marker(startType, path.sx, path.sy, path.sdx, path.sdy, over || themeColor('line')) +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line')) +
       '</g>';
     if (label.width > 0) {
       const x = routes[i].lx + ox;
@@ -791,7 +792,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edges ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edges}</g>` : '') +
+      (edges ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edges}</g>` : '') +
       `<g class="pele-nodes">${nodes}</g>` +
       (labels ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labels}</g>` : '')
   );

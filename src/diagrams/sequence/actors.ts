@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { labelSvg, num, type IconResolver } from '../../svg/builder.js';
 import { ROUNDED } from '../../svg/theme.js';
 import type { Label } from '../../text/label.js';
@@ -8,8 +9,8 @@ const GLYPH = 34;
 const GLYPH_GAP = 4;
 const STACK = 5;
 const CAP = 6;
-const SHAPE = ' fill="var(--_s)" stroke="var(--_b)"';
-const LINE = ' fill="none" stroke="var(--_b)"';
+const SHAPE = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+const LINE = ` fill="none" stroke="${themeColor('border')}"`;
 
 const KINDS = new Set(['participant', 'actor', 'boundary', 'control', 'entity', 'database', 'collections', 'queue']);
 const FIGURES = new Set(['actor', 'boundary', 'control', 'entity', 'database']);

@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
 import { wrapComponents } from '../../layout/components.js';
 import type { Config } from '../../preprocess.js';
@@ -33,7 +34,7 @@ const SECTION_PAD = 6;
 const EMPTY_SECTION = 10;
 const MIN_WIDTH = 64;
 const FOLD = 8;
-const LINE = 'var(--_l)';
+const LINE = themeColor('line');
 const TARGETS = new Set(['_self', '_blank', '_parent', '_top']);
 
 function numberOption(config: Config, key: string, fallback: number): number {
@@ -509,12 +510,12 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     if (node.isGroup) {
       const titleX = c.isGroup ? clusterTitleX(c, view.label.width, crossings, GROUP_PAD) : c.x;
       const titleY = y - h / 2 + 8 + view.label.height / 2;
-      const titleAttrs = ' class="pele-cluster-label" fill="var(--_m)"';
+      const titleAttrs = ` class="pele-cluster-label" fill="${themeColor('muted')}"`;
       const struck = c.isGroup && titleCrossed(c, view.label.width, titleX, crossings);
       if (struck) struckTitles += struckTitle(view.label, titleX + ox, titleY, titleAttrs, id, graph.nodes, i);
       clusters +=
         `<g class="pele-cluster pele-namespace" data-id="${id}">` +
-        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"${ROUNDED}/>` +
+        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surfaceAlt')}" fill-opacity="0.5" stroke="${themeColor('border')}"${ROUNDED}/>` +
         (struck ? '' : labelSvg(view.label, titleX + ox, titleY, titleAttrs)) +
         '</g>';
       continue;
@@ -527,8 +528,8 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       const t = -h / 2;
       nodesOut +=
         `<g class="pele-node pele-note" data-id="${id}"${at}>` +
-        `<path d="M${num(-r)},${num(t)}H${num(r - FOLD)}L${num(r)},${num(t + FOLD)}V${num(-t)}H${num(-r)}Z" fill="var(--_a)" stroke="var(--_b)" stroke-linejoin="round"/>` +
-        `<path d="M${num(r - FOLD)},${num(t)}V${num(t + FOLD)}H${num(r)}" fill="none" stroke="var(--_b)" stroke-linejoin="round"/>` +
+        `<path d="M${num(-r)},${num(t)}H${num(r - FOLD)}L${num(r)},${num(t + FOLD)}V${num(-t)}H${num(-r)}Z" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
+        `<path d="M${num(r - FOLD)},${num(t)}V${num(t + FOLD)}H${num(r)}" fill="none" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
         labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons) +
         '</g>';
     } else {
@@ -545,22 +546,22 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     const top = -h / 2;
     const memberSize = Math.round(view.fontSize * 0.875);
     const lineHeight = Math.round(memberSize * 1.5);
-    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="var(--_s)" stroke="var(--_b)"${rounded(style.shape)}/>`;
+    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${rounded(style.shape)}/>`;
     const ink = inkFill(style);
     const first = top + view.titleH;
     const second = first + view.attributesH;
     if (h > view.titleH) {
       const stroke = style.stroke ? ` style="stroke:${esc(style.stroke)}"` : '';
-      body += `<path class="pele-divider" d="M${num(left)},${num(first)}H${num(-left)}M${num(left)},${num(second)}H${num(-left)}" fill="none" stroke="var(--_b)"${stroke}/>`;
+      body += `<path class="pele-divider" d="M${num(left)},${num(first)}H${num(-left)}M${num(left)},${num(second)}H${num(-left)}" fill="none" stroke="${themeColor('border')}"${stroke}/>`;
     }
     let y = top + TITLE_PAD;
     for (const annotation of view.annotations) {
       if (typeof annotation === 'string') {
-        body += `<text class="pele-annotation" x="0" y="${num(y + tinyHeight / 2 + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}"${ink || ' fill="var(--_m)"'}>${esc(annotation)}</text>`;
+        body += `<text class="pele-annotation" x="0" y="${num(y + tinyHeight / 2 + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}"${ink || ` fill="${themeColor('muted')}"`}>${esc(annotation)}</text>`;
         y += tinyHeight;
       } else {
         const h = Math.max(tinyHeight, annotation.height);
-        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ' fill="var(--_m)"'}`, options.icons);
+        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ` fill="${themeColor('muted')}"`}`, options.icons);
         y += h;
       }
     }
@@ -661,7 +662,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${LINE}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (struckTitles ? `<g class="pele-cluster-titles">${struckTitles}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
-      (cardsOut ? `<g class="pele-cardinalities" font-size="${tiny}" fill="var(--_m)">${cardsOut}</g>` : '') +
+      (cardsOut ? `<g class="pele-cardinalities" font-size="${tiny}" fill="${themeColor('muted')}">${cardsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );
   const svg = svgDocument('class', titled.width, titled.height, size, options, db, titled.content);

@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -111,7 +112,7 @@ function draw(model: PacketModel, config: Config, options: RenderOptions, down: 
       const text = down ? undefined : fit(block.label, w - 6);
       fields +=
         `<g class="pele-node" data-id="${block.start}-${block.end}">` +
-        `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(rowHeight)}" fill="var(--_s)" stroke="var(--_b)"${ROUNDED}/>` +
+        `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(rowHeight)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
         (down ? labelSvg(labels.get(block)!, x + w / 2, y + rowHeight / 2, '') : text && text.size <= rowHeight
           ? `<text x="${num(x + w / 2)}" y="${num(y + rowHeight / 2 + text.size * 0.35)}"${
               text.size === labelSize ? '' : ` font-size="${num(text.size)}"`
@@ -135,7 +136,7 @@ function draw(model: PacketModel, config: Config, options: RenderOptions, down: 
   const totalHeight = Math.ceil(rowsHeight + titleHeight + 2 * pad);
   const content =
     (fields ? `<g class="pele-packet-fields" font-size="${labelSize}" text-anchor="middle">${fields}</g>` : '') +
-    (bits ? `<g class="pele-packet-bits" font-size="${bitSize}" fill="var(--_m)">${bits}</g>` : '') +
+    (bits ? `<g class="pele-packet-bits" font-size="${bitSize}" fill="${themeColor('muted')}">${bits}</g>` : '') +
     // Mermaid puts a packet's title under it.
     labelSvg(title, totalWidth / 2, totalHeight - pad - title.height / 2, ' class="pele-title" font-weight="var(--_tw)"');
 

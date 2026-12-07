@@ -1,3 +1,4 @@
+import { themeColor } from './colors.js';
 import type { CNode } from '../layout/compound.js';
 import { num } from './builder.js';
 import { rounded } from './theme.js';
@@ -251,20 +252,20 @@ const SHAPES: Record<string, ShapeDef> = {
     inset: roundInset,
     span: roundSpan,
     size: fixed(14, 14),
-    draw: (w, _h, _a, line) => `<circle r="${num(w / 2)}" fill="var(--_l)"${line}/>`,
+    draw: (w, _h, _a, line) => `<circle r="${num(w / 2)}" fill="${themeColor('line')}"${line}/>`,
   },
   'fr-circ': {
     noLabel: true,
     inset: roundInset,
     span: roundSpan,
     size: fixed(18, 18),
-    draw: (w, _h, a, line) => `<circle r="${num(w / 2)}"${a}/><circle r="${num(w / 2 - 4)}" fill="var(--_l)"${line}/>`,
+    draw: (w, _h, a, line) => `<circle r="${num(w / 2)}"${a}/><circle r="${num(w / 2 - 4)}" fill="${themeColor('line')}"${line}/>`,
   },
   fork: {
     noLabel: true,
     span: (w, h, sideways) => (sideways ? h : w) - 8,
     size: fixed(72, 8),
-    draw: (w, h, _a, line) => rect(w, h, ` fill="var(--_l)"${line}`, ' rx="2"'),
+    draw: (w, h, _a, line) => rect(w, h, ` fill="${themeColor('line')}"${line}`, ' rx="2"'),
   },
   'notch-rect': {
     size: box,
@@ -407,7 +408,7 @@ const SHAPES: Record<string, ShapeDef> = {
     size: box,
     span: flat,
     draw: (w, h, a, line) =>
-      rect(w, h, a.replace('stroke="var(--_b)"', 'stroke="none"')) +
+      rect(w, h, a.replace(`stroke="${themeColor('border')}"`, 'stroke="none"')) +
       `<path d="M${num(-w / 2)},${num(-h / 2)}H${num(w / 2)}M${num(-w / 2)},${num(h / 2)}H${num(w / 2)}" fill="none"${line}/>`,
   },
   folder: {

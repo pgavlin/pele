@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
 import type { Config } from '../../preprocess.js';
@@ -269,11 +270,11 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
     const view = views[i];
     const { w, h, style } = view;
     const color = inkFill(style);
-    const muted = color || ' fill="var(--_m)"';
+    const muted = color || ` fill="${themeColor('muted')}"`;
     const left = -w / 2;
     const top = -h / 2;
     let body =
-      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="var(--_s)" stroke="var(--_b)"${rounded(style.shape)}/>` +
+      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${rounded(style.shape)}/>` +
       labelSvg(
         view.kind,
         0,
@@ -288,7 +289,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
       );
     if (view.rows.length > 0) {
       const divider = top + view.headHeight;
-      body += `<path class="pele-divider" d="M${num(left)},${num(divider)}H${num(-left)}" stroke="var(--_b)"${style.line}/>`;
+      body += `<path class="pele-divider" d="M${num(left)},${num(divider)}H${num(-left)}" stroke="${themeColor('border')}"${style.line}/>`;
       let y = divider + PAD_Y;
       let rows = '';
       for (const row of view.rows) {
@@ -373,8 +374,8 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
     options,
     model,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
-      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}" fill="var(--_m)">${labelsOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}" fill="${themeColor('muted')}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );
 

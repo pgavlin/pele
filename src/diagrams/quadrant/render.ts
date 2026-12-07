@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -110,7 +111,7 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
     quadrants +=
       `<g class="pele-quadrant" data-id="${k + 1}">` +
       `<rect x="${num(x)}" y="${num(y)}" width="${num(tileW)}" height="${num(tileH)}"${ROUNDED}/>` +
-      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="var(--_fg)" stroke="none"`) +
+      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="${themeColor('foreground')}" stroke="none"`) +
       '</g>';
   }
 
@@ -204,8 +205,8 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
   // Mermaid puts each new point under the ones before it.
   const content =
     labelSvg(title, width / 2, titlePad / 2 + title.height / 2, ` class="pele-title"${sizeAttr(titleSize, size)} font-weight="var(--_tw)"`) +
-    `<g class="pele-quadrants" fill="var(--_s)" stroke="var(--_b)">${quadrants}</g>` +
-    (axes ? `<g class="pele-axis-labels" font-size="${xAxisSize}" fill="var(--_m)">${axes}</g>` : '') +
+    `<g class="pele-quadrants" fill="${themeColor('surface')}" stroke="${themeColor('border')}">${quadrants}</g>` +
+    (axes ? `<g class="pele-axis-labels" font-size="${xAxisSize}" fill="${themeColor('muted')}">${axes}</g>` : '') +
     (dots.length > 0
       ? `<g class="pele-points" fill="${fill}">${circles.reverse().join('')}</g>` +
         `<g class="pele-point-labels" font-size="${pointSize}">${labels}</g>`

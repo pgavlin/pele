@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode, type Dir } from '../../layout/compound.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -28,8 +29,8 @@ const FOLD = 8;
 const NOTE_WRAP = 320;
 const CORNER = 10;
 const BAR = 8;
-const SURFACE = ' fill="var(--_s)" stroke="var(--_b)"';
-const RULE = ' fill="none" stroke="var(--_b)"';
+const SURFACE = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+const RULE = ` fill="none" stroke="${themeColor('border')}"`;
 const MERMAID_CLASSES = /(?:^| )statediagram-(?:state|cluster-alt|cluster|note)(?= |$)/g;
 
 const enum K {
@@ -480,7 +481,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         const left = x - c.w / 2;
         const top = y - c.h / 2;
         if (paints(style.shape)) fills.push({ box: [left, top, left + c.w, top + c.h], shape: style.shape });
-        body = rect(left, top, c.w, c.h, ` rx="${CORNER}" fill="var(--_a)"${setsFill(style.shape) ? '' : ' fill-opacity="0.5"'} stroke="var(--_b)"${style.shape}`);
+        body = rect(left, top, c.w, c.h, ` rx="${CORNER}" fill="${themeColor('surfaceAlt')}"${setsFill(style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${style.shape}`);
         if (view.titleH > 0) {
           body +=
             `<path d="M${num(left)},${num(top + view.titleH)}H${num(left + c.w)}"${RULE}${style.line}/>` +
@@ -496,17 +497,17 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         break;
       }
       case K.Start:
-        body = `<circle r="7" fill="var(--_l)"${style.shape}/>`;
+        body = `<circle r="7" fill="${themeColor('line')}"${style.shape}/>`;
         break;
       case K.End:
-        body = `<circle r="8.5" fill="var(--_bg)" stroke="var(--_l)"${style.line}/><circle r="5" fill="var(--_l)"${style.shape}/>`;
+        body = `<circle r="8.5" fill="${themeColor('background')}" stroke="${themeColor('line')}"${style.line}/><circle r="5" fill="${themeColor('line')}"${style.shape}/>`;
         break;
       case K.Choice:
         body = `<polygon points="0,${num(-h / 2)} ${num(w / 2)},0 0,${num(h / 2)} ${num(-w / 2)},0"${SURFACE}${style.shape}/>`;
         break;
       case K.Fork:
       case K.Join:
-        body = rect(-w / 2, -h / 2, w, h, ` rx="2" fill="var(--_l)"${style.shape}`);
+        body = rect(-w / 2, -h / 2, w, h, ` rx="2" fill="${themeColor('line')}"${style.shape}`);
         break;
       case K.Note: {
         const r = num(w / 2);
@@ -514,9 +515,9 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         const fold = num(w / 2 - FOLD);
         const corner = num(FOLD - h / 2);
         body =
-          `<path d="M-${r},-${b}H${fold}L${r},${corner}V${b}H-${r}Z" fill="var(--_bg)" stroke="var(--_b)"/>` +
+          `<path d="M-${r},-${b}H${fold}L${r},${corner}V${b}H-${r}Z" fill="${themeColor('background')}" stroke="${themeColor('border')}"/>` +
           `<path d="M${fold},-${b}V${corner}H${r}"${RULE}/>` +
-          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="var(--_m)"`, icons);
+          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="${themeColor('muted')}"`, icons);
         break;
       }
       default: {
@@ -652,11 +653,11 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
     }
     const over = overFills(path.d, [path.ex, path.ey], fills, '', path.tokens);
     if (over === '') casings += edgeCasing(path, 'none', endType);
-    const kind = note ? `pele-note-edge" stroke="${over || 'var(--_b)'}" stroke-dasharray="3 4` : over ? `pele-transition" stroke="${over}` : 'pele-transition';
+    const kind = note ? `pele-note-edge" stroke="${over || themeColor('border')}" stroke-dasharray="3 4` : over ? `pele-transition" stroke="${over}` : 'pele-transition';
     edgesOut +=
       `<g class="pele-edge ${kind}" data-id="${escText(edge.id)}">` +
       `<path d="${path.d}"/>` +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, over || 'var(--_l)') +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line')) +
       '</g>';
     if (label.width > 0) {
       const x = ce.labelX + pad;
@@ -675,7 +676,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
     (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       (dividers ? `<g class="pele-dividers" stroke-dasharray="4 4"${RULE}>${dividers}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}${notesOut}</g>`
   );

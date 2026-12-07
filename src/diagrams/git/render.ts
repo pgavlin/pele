@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
@@ -47,21 +48,21 @@ function symbol(type: number, x: number, y: number, color: string): string {
     return `<rect x="${num(x - DOT - 1)}" y="${num(y - DOT - 1)}" width="${2 * DOT + 2}" height="${2 * DOT + 2}" rx="2" fill="${color}"/>`;
   }
   if (type === commitType.MERGE) {
-    return `<circle ${at} r="${DOT - 1}" fill="var(--_bg)" stroke="${color}" stroke-width="2"/><circle ${at} r="2.5" fill="${color}"/>`;
+    return `<circle ${at} r="${DOT - 1}" fill="${themeColor('background')}" stroke="${color}" stroke-width="2"/><circle ${at} r="2.5" fill="${color}"/>`;
   }
   const dot = `<circle ${at} r="${DOT}" fill="${color}"/>`;
   if (type === commitType.REVERSE) {
     return (
       dot +
-      `<path d="M${num(x - 3)},${num(y - 3)}l6,6M${num(x - 3)},${num(y + 3)}l6,-6" fill="none" stroke="var(--_bg)" stroke-width="1.5" stroke-linecap="round"/>`
+      `<path d="M${num(x - 3)},${num(y - 3)}l6,6M${num(x - 3)},${num(y + 3)}l6,-6" fill="none" stroke="${themeColor('background')}" stroke-width="1.5" stroke-linecap="round"/>`
     );
   }
   if (type === commitType.CHERRY_PICK) {
     return (
       dot +
-      `<path d="M${num(x - 2.6)},${num(y + 1)}L${num(x + 0.8)},${num(y - 4.2)}L${num(x + 2.6)},${num(y + 1)}" fill="none" stroke="var(--_bg)" stroke-linejoin="round"/>` +
-      `<circle cx="${num(x - 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="var(--_bg)"/>` +
-      `<circle cx="${num(x + 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="var(--_bg)"/>`
+      `<path d="M${num(x - 2.6)},${num(y + 1)}L${num(x + 0.8)},${num(y - 4.2)}L${num(x + 2.6)},${num(y + 1)}" fill="none" stroke="${themeColor('background')}" stroke-linejoin="round"/>` +
+      `<circle cx="${num(x - 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background')}"/>` +
+      `<circle cx="${num(x + 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background')}"/>`
     );
   }
   return dot;
@@ -233,7 +234,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
         grow(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
         branches +=
           `<rect x="${num(cx - w / 2)}" y="${num(cy - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${color}"${ROUNDED}/>` +
-          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i) || ' fill="var(--_bg)"'));
+          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i) || ` fill="${themeColor('background')}"`));
       }
       branches += '</g>';
     }
@@ -317,7 +318,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       const w = label.width;
       const h = label.height;
       const back = (cx: number, cy: number): string =>
-        `<rect x="${num(cx - w / 2 - 2)}" y="${num(cy - h / 2 + 2)}" width="${num(w + 4)}" height="${num(h - 4)}" rx="3" fill="var(--_bg)"/>`;
+        `<rect x="${num(cx - w / 2 - 2)}" y="${num(cy - h / 2 + 2)}" width="${num(w + 4)}" height="${num(h - 4)}" rx="3" fill="${themeColor('background')}"/>`;
       if (rotate) {
         // The text ends beside the commit and trails back the way the history came.
         const k = (HALF * h) / 2;
@@ -350,9 +351,9 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       grow(left, cy - h / 2, left + w, cy + h / 2);
       body +=
         '<g class="pele-tag">' +
-        `<path d="M${num(left)},${num(cy)}L${num(left + NOTCH)},${num(cy - h / 2)}H${num(left + w)}V${num(cy + h / 2)}H${num(left + NOTCH)}Z" fill="var(--_s)" stroke="var(--_b)" stroke-linejoin="round"/>` +
-        `<circle cx="${num(left + NOTCH)}" cy="${num(cy)}" r="1.5" fill="var(--_b)"/>` +
-        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ' fill="var(--_fg)"') +
+        `<path d="M${num(left)},${num(cy)}L${num(left + NOTCH)},${num(cy - h / 2)}H${num(left + w)}V${num(cy + h / 2)}H${num(left + NOTCH)}Z" fill="${themeColor('surface')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
+        `<circle cx="${num(left + NOTCH)}" cy="${num(cy)}" r="1.5" fill="${themeColor('border')}"/>` +
+        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ` fill="${themeColor('foreground')}"`) +
         '</g>';
     }
 
@@ -374,7 +375,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
     `<g transform="translate(${num(dx)},${num(dy)})">` +
     (branches ? `<g class="pele-branches" fill="none" font-size="${medium}">${branches}</g>` : '') +
     (curves || lines ? `<g class="pele-edges" fill="none" stroke-width="2" stroke-linecap="round">${curves}${lines}</g>` : '') +
-    (commits ? `<g class="pele-commits" font-size="${small}" fill="var(--_m)">${commits}</g>` : '') +
+    (commits ? `<g class="pele-commits" font-size="${small}" fill="${themeColor('muted')}">${commits}</g>` : '') +
     '</g>';
 
   return {

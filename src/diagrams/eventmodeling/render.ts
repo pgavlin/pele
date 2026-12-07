@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { marker, markerTrim } from '../../svg/edges.js';
@@ -139,8 +140,8 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     band.h += 2 * LANE_PAD;
     lanes +=
       `<g class="pele-cluster pele-em-lane" data-id="${escText(band.lane.label)}">` +
-      `<rect x="${num(left)}" y="${num(y)}" width="${num(laneWidth)}" height="${num(band.h)}" fill="var(--_s)"${ROUNDED}/>` +
-      labelSvg(band.label, left + LANE_PAD + band.label.width / 2, y + band.h / 2, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="var(--_m)"`) +
+      `<rect x="${num(left)}" y="${num(y)}" width="${num(laneWidth)}" height="${num(band.h)}" fill="${themeColor('surface')}"${ROUNDED}/>` +
+      labelSvg(band.label, left + LANE_PAD + band.label.width / 2, y + band.h / 2, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="${themeColor('muted')}"`) +
       '</g>';
     y += band.h + LANE_GAP;
   }
@@ -155,8 +156,8 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     const frame = `x="${num(item.x)}" y="${num(item.y)}" width="${num(item.w)}" height="${num(item.h)}"`;
     const shape =
       series === undefined
-        ? `<rect ${frame} fill="var(--_bg)" stroke="var(--_b)"${ROUNDED}/>`
-        : `<rect ${frame} fill="var(--_bg)"${ROUNDED}/><rect ${frame} fill="${seriesColor(series)}" fill-opacity="0.22" stroke="${seriesColor(series)}"${ROUNDED}/>`;
+        ? `<rect ${frame} fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>`
+        : `<rect ${frame} fill="${themeColor('background')}"${ROUNDED}/><rect ${frame} fill="${seriesColor(series)}" fill-opacity="0.22" stroke="${seriesColor(series)}"${ROUNDED}/>`;
     const nameY = item.y + BOX_PAD_Y + item.name.height / 2;
     const text =
       labelSvg(item.name, item.x + item.w / 2, nameY, ` class="pele-label" font-size="${nameSize}" font-weight="var(--_hw)"`) +
@@ -187,7 +188,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
       const ty = t.y + t.h / 2;
       const dir = tx >= sx ? 1 : -1;
       d = `M${num(sx)},${num(sy)}L${num(tx - dir * trim)},${num(ty)}`;
-      head = marker('arrow_point', tx, ty, dir, 0, 'var(--_l)');
+      head = marker('arrow_point', tx, ty, dir, 0, themeColor('line'));
     } else {
       // Between lanes, straight down or up where the boxes overlap, else in an S.
       const down = t.y > s.y;
@@ -202,9 +203,9 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
       const end = ty - dir * trim;
       const mid = (sy + end) / 2;
       d = sx === tx ? `M${num(sx)},${num(sy)}V${num(end)}` : `M${num(sx)},${num(sy)}C${num(sx)},${num(mid)} ${num(tx)},${num(mid)} ${num(tx)},${num(end)}`;
-      head = marker('arrow_point', tx, ty, 0, dir, 'var(--_l)');
+      head = marker('arrow_point', tx, ty, 0, dir, themeColor('line'));
     }
-    edges += `<g class="pele-edge" data-id="${escText(relation.source.id)}-${escText(relation.target.id)}"><path d="${d}" fill="none" stroke="var(--_l)"/>${head}</g>`;
+    edges += `<g class="pele-edge" data-id="${escText(relation.source.id)}-${escText(relation.target.id)}"><path d="${d}" fill="none" stroke="${themeColor('line')}"/>${head}</g>`;
   }
 
   // Notes and given/when/then specifications, listed under the lanes with the frame they belong to.
@@ -219,7 +220,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     const cy = bottom + (cards === '' && bands.size === 0 ? 0 : CARD_GAP);
     cards +=
       `<g class="pele-em-${kind}" data-id="${escText(frame)}">` +
-      `<rect x="${num(left)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}" fill="var(--_bg)" stroke="var(--_b)"${ROUNDED}/>` +
+      `<rect x="${num(left)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
       labelSvg(head, left + BOX_PAD_X + head.width / 2, cy + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
       lines(rows, left + BOX_PAD_X, cy + BOX_PAD_Y + head.height + smallStep / 2 + small * 0.35, smallStep, ` font-size="${small}"`) +
       '</g>';
@@ -308,11 +309,11 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions): 
     const cy = y + headH;
     const frame = `x="${num(pad)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}"`;
     nodes += `<g class="pele-cluster pele-em-lane" data-id="${escText(box.lane.label)}">` +
-      leftLabelSvg(lane, pad + BOX_PAD_X, y, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="var(--_m)"`) +
-      `<g class="pele-node pele-em-${box.kind}${box.reset ? ' pele-em-reset' : ''}" data-id="${escText(box.id)}"><rect ${frame} fill="var(--_bg)" stroke="var(--_b)"${ROUNDED}/>` +
+      leftLabelSvg(lane, pad + BOX_PAD_X, y, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="${themeColor('muted')}"`) +
+      `<g class="pele-node pele-em-${box.kind}${box.reset ? ' pele-em-reset' : ''}" data-id="${escText(box.id)}"><rect ${frame} fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
       (series === undefined ? '' : `<rect ${frame} fill="${seriesColor(series)}" fill-opacity="0.22" stroke="${seriesColor(series)}"${ROUNDED}/>`) +
       labelSvg(name, pad + BOX_PAD_X + name.width / 2, cy + BOX_PAD_Y + name.height / 2, ` class="pele-label" font-size="${small}" font-weight="var(--_hw)"`) +
-      `<text class="pele-em-frame" x="${num(pad + w - BOX_PAD_X)}" y="${num(cy + BOX_PAD_Y + small)}" text-anchor="end" font-size="${mono}" fill="var(--_m)">${esc(box.id)}</text>` +
+      `<text class="pele-em-frame" x="${num(pad + w - BOX_PAD_X)}" y="${num(cy + BOX_PAD_Y + small)}" text-anchor="end" font-size="${mono}" fill="${themeColor('muted')}">${esc(box.id)}</text>` +
       (data ? lines(data.lines.map(line => line.map(span => span.text).join('')), pad + BOX_PAD_X, cy + BOX_PAD_Y + name.height + 6 + data.lineHeight / 2 + mono * 0.35, data.lineHeight, ` class="pele-em-data" font-family="${FONT_MONO}" font-size="${mono}"`) : '') + '</g></g>';
     placed.set(box, { y: cy, h, w, index, lane: lane.width });
     width = Math.max(width, w + gutter);
@@ -331,15 +332,15 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions): 
       // The lower card's lane heading sits in the gap, and wraps to leave the arrow room beside it.
       const cx = pad + Math.max(Math.min(s.w, t.w) / 2, BOX_PAD_X + (down ? t : s).lane + 16);
       d = `M${num(cx)},${num(sy)}V${num(ty - dir * markerTrim('arrow_point'))}`;
-      head = marker('arrow_point', cx, ty, 0, dir, 'var(--_l)');
+      head = marker('arrow_point', cx, ty, 0, dir, themeColor('line'));
     } else {
       const rail = pad + width - gutter + 12 + RAIL_GAP * (railOf.get(relation.target) ?? 0);
       // A card can send one relation and receive another: they leave above and arrive below its middle.
       const from = s.y + s.h / 2 - 5, to = t.y + t.h / 2 + 5;
       d = `M${num(pad + s.w)},${num(from)}H${num(rail)}V${num(to)}H${num(pad + t.w + markerTrim('arrow_point'))}`;
-      head = marker('arrow_point', pad + t.w, to, -1, 0, 'var(--_l)');
+      head = marker('arrow_point', pad + t.w, to, -1, 0, themeColor('line'));
     }
-    edges += `<g class="pele-edge" data-id="${escText(relation.source.id)}-${escText(relation.target.id)}"><path d="${d}" fill="none" stroke="var(--_l)"/>${head}</g>`;
+    edges += `<g class="pele-edge" data-id="${escText(relation.source.id)}-${escText(relation.target.id)}"><path d="${d}" fill="none" stroke="${themeColor('line')}"/>${head}</g>`;
   }
   const names = new Map(model.boxes.map(box => [box.id, box.name]));
   const card = (kind: string, heading: string, frame: string, raw: string): void => {
@@ -347,7 +348,7 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions): 
     const body = text(raw, small);
     const w = Math.max(cardWidth, head.width + 2 * BOX_PAD_X, body.width + 2 * BOX_PAD_X);
     const h = 2 * BOX_PAD_Y + head.height + body.height;
-    cards += `<g class="pele-em-${kind}" data-id="${escText(frame)}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="var(--_bg)" stroke="var(--_b)"${ROUNDED}/>` +
+    cards += `<g class="pele-em-${kind}" data-id="${escText(frame)}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
       labelSvg(head, pad + BOX_PAD_X + head.width / 2, y + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
       lines(body.lines.map(line => line.map(span => span.text).join('')), pad + BOX_PAD_X, y + BOX_PAD_Y + head.height + body.lineHeight / 2 + small * 0.35, body.lineHeight, ` font-size="${small}"`) + '</g>';
     bottom = y + h;

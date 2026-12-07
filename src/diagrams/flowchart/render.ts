@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type CompoundResult, type Dir } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
 import type { LayeredOptions } from '../../layout/layered.js';
@@ -24,8 +25,8 @@ const EDGE_SEP = 16;
 const RANK_SEP = 48;
 const GROUP_PAD = 20;
 const LOOP = 26;
-const SHAPE_ATTRS = ' fill="var(--_s)" stroke="var(--_b)"';
-const LINE_ATTRS = ' stroke="var(--_b)"';
+const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+const LINE_ATTRS = ` stroke="${themeColor('border')}"`;
 
 function numberOption(section: Config, key: string, fallback: number): number {
   const value = section[key];
@@ -229,11 +230,11 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
       const titleY = y - c.h / 2 + 8 + view.label.height / 2;
       const struck = titleCrossed(c, view.label.width, titleX, crossings);
       // A title drawn over the edges sits on a halo in the theme's colors.
-      const titleAttrs = ` class="pele-cluster-label"${struck ? ' fill="var(--_m)"' : inkFill(view.style, 'var(--_m)')}${view.style.text}`;
+      const titleAttrs = ` class="pele-cluster-label"${struck ? ` fill="${themeColor('muted')}"` : inkFill(view.style, themeColor('muted'))}${view.style.text}`;
       if (struck) struckTitles += struckTitle(view.label, titleX, titleY, titleAttrs, id, cnodes, i, icons);
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="var(--_a)"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="var(--_b)"${rounded(view.style.shape)}/>` +
+        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(view.style.shape)}/>` +
         (struck ? '' : labelSvg(view.label, titleX, titleY, titleAttrs, icons)) +
         '</g>';
       continue;
@@ -331,7 +332,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
         path = routePath(route, edge.curve, markerTrim(startType), markerTrim(endType), leaves, arrives);
       }
       const over = overFills(path.d, [path.sx, path.sy, path.ex, path.ey], fills, style?.line, path.tokens);
-      const color = over || (style?.stroke && edge.thickness !== 'invisible' ? esc(style.stroke) : 'var(--_l)');
+      const color = over || (style?.stroke && edge.thickness !== 'invisible' ? esc(style.stroke) : themeColor('line'));
       let attrs = '';
       if (edge.thickness === 'thick') attrs += ' stroke-width="2.5"';
       else if (edge.thickness === 'dotted') attrs += ' stroke-dasharray="3 4"';
@@ -361,7 +362,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (struckTitles ? `<g class="pele-cluster-titles">${struckTitles}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`

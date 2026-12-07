@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { CNode, Dir } from '../../layout/compound.js';
 import { laneLayout } from '../../layout/lanes.js';
 import { labelSvg, num } from '../../svg/builder.js';
@@ -46,13 +47,13 @@ function drawLane(c: CNode, label: Label, style: ResolvedStyle, classes: string,
   const sideways = dir === 'LR' || dir === 'RL';
   const cx = sideways ? left + c.padTop / 2 : c.x;
   const cy = sideways ? c.y : top + c.padTop / 2;
-  const text = labelSvg(label, cx, cy, ` class="pele-cluster-label"${inkFill(style, 'var(--_m)')}${style.text}`, icons);
+  const text = labelSvg(label, cx, cy, ` class="pele-cluster-label"${inkFill(style, themeColor('muted'))}${style.text}`, icons);
   return (
     `<g class="pele-cluster pele-lane${classes}" data-id="${id}">` +
-    `<rect x="${num(left)}" y="${num(top)}" width="${num(c.w)}" height="${num(c.h)}" fill="none" stroke="var(--_b)"/>` +
+    `<rect x="${num(left)}" y="${num(top)}" width="${num(c.w)}" height="${num(c.h)}" fill="none" stroke="${themeColor('border')}"/>` +
     `<rect x="${num(left)}" y="${num(top)}" width="${num(sideways ? c.padTop : c.w)}" height="${num(
       sideways ? c.h : c.padTop
-    )}" fill="var(--_a)" stroke="var(--_b)"${style.shape}/>` +
+    )}" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}"${style.shape}/>` +
     (sideways && text ? `<g transform="rotate(-90 ${num(cx)} ${num(cy)})">${text}</g>` : text) +
     '</g>'
   );

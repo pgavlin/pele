@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { ARROW, marker } from '../../svg/edges.js';
@@ -22,8 +23,8 @@ const SPINE = 14;
 const EVENT_GAP = 8;
 const SECTION_GAP = 8;
 const TAIL = 12;
-const ON_COLOR = ' fill="var(--_bg)"';
-const LINE = ' fill="none" stroke="var(--_b)"';
+const ON_COLOR = ` fill="${themeColor('background')}"`;
+const LINE = ` fill="none" stroke="${themeColor('border')}"`;
 
 interface Group {
   section: number;
@@ -84,7 +85,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     group.section >= 0 ? group.section : hasSections ? undefined : multicolor ? period : 0;
   const colorOf = (group: Group, period: number): string => {
     const series = seriesOf(group, period);
-    return series === undefined ? 'var(--_m)' : seriesColor(series);
+    return series === undefined ? themeColor('muted') : seriesColor(series);
   };
   const onColor = (series: number | undefined): string => (series === undefined ? '' : seriesInkFill(series)) || ON_COLOR;
 
@@ -119,7 +120,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     labelSvg(label, x + eventW / 2, y + h / 2, ` font-size="${small}"`) +
     '</g>';
   const dot = (x: number, y: number, color: string): string =>
-    `<circle class="pele-dot" cx="${num(x)}" cy="${num(y)}" r="4" fill="${color}" stroke="var(--_bg)" stroke-width="2"/>`;
+    `<circle class="pele-dot" cx="${num(x)}" cy="${num(y)}" r="4" fill="${color}" stroke="${themeColor('background')}" stroke-width="2"/>`;
   const open = (group: Group): string =>
     group.section >= 0 ? `<g class="pele-cluster pele-section" data-id="${escText(model.sections[group.section].trim())}">` : '';
   const openPeriod = (i: number): string => `<g class="pele-node pele-period" data-id="${escText(periods[i].text.trim())}">`;
@@ -174,8 +175,8 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     if (drawn) {
       const tip = y + TAIL + ARROW;
       body =
-        `<path class="pele-axis" d="M${num(axisX)},${num(top)}V${num(tip - ARROW + 1)}" fill="none" stroke="var(--_l)"/>` +
-        marker('arrow_point', axisX, tip, 0, 1, 'var(--_l)') +
+        `<path class="pele-axis" d="M${num(axisX)},${num(top)}V${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line')}"/>` +
+        marker('arrow_point', axisX, tip, 0, 1, themeColor('line')) +
         body;
       y = tip;
     }
@@ -229,8 +230,8 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     if (drawn) {
       const tip = left + bodyW;
       body =
-        `<path class="pele-axis" d="M${num(left)},${num(axisY)}H${num(tip - ARROW + 1)}" fill="none" stroke="var(--_l)"/>` +
-        marker('arrow_point', tip, axisY, 1, 0, 'var(--_l)') +
+        `<path class="pele-axis" d="M${num(left)},${num(axisY)}H${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line')}"/>` +
+        marker('arrow_point', tip, axisY, 1, 0, themeColor('line')) +
         body;
     }
     height = bottom + pad;

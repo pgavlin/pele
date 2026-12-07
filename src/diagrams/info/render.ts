@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 // A named import, so the bundler keeps the version string and drops the rest of the file.
 import { version } from '../../../package.json';
 import type { Config } from '../../preprocess.js';
@@ -21,7 +22,7 @@ export function renderInfo(model: InfoModel, _config: Config, options: RenderOpt
   const height = Math.ceil(titleHeight + text.height + 2 * pad);
   const content =
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    labelSvg(text, width / 2, pad + titleHeight + text.height / 2, ' class="pele-version" fill="var(--_m)"');
+    labelSvg(text, width / 2, pad + titleHeight + text.height / 2, ` class="pele-version" fill="${themeColor('muted')}"`);
 
   return { svg: svgDocument('info', width, height, size, options, model, content), width, height, links: [] };
 }

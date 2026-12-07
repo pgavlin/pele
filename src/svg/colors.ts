@@ -1,0 +1,40 @@
+import { num } from './number.js';
+
+const SLOTS = {
+  background: ['bg', 'bg', '#fff'],
+  foreground: ['fg', 'fg', '#1f1f1f'],
+  muted: ['m', 'muted', '#6e6e6e'],
+  line: ['l', 'line', '#1f1f1f'],
+  surface: ['s', 'surface', '#f3f3f3'],
+  surfaceAlt: ['a', 'surface-alt', '#e6e6e6'],
+  border: ['b', 'border', '#8a8a8a'],
+  accent: ['c', 'accent', '#5b7bd5'],
+} as const;
+
+export type ColorSlot = keyof typeof SLOTS | 'critical' | 'foregroundOnLight' | 'foregroundOnDark';
+
+// Expression construction only. Theme resolution and concrete emission are separate work.
+export function themeColor(slot: ColorSlot): string {
+  switch (slot) {
+    case 'critical': return 'var(--pele-critical,#e45756)';
+    case 'foregroundOnLight': return 'var(--pele-fg-on-light,#1f1f1f)';
+    case 'foregroundOnDark': return 'var(--pele-fg-on-dark,#fff)';
+    default: return `var(--_${SLOTS[slot][0]})`;
+  }
+}
+
+export function colorVariables(): string {
+  return Object.values(SLOTS).map(([alias, name, fallback]) => `--_${alias}:var(--pele-${name},${fallback})`).join(';');
+}
+
+const SERIES = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#72b7b2', '#eeca3b', '#b279a2', '#9d755d'];
+
+export function seriesColor(index: number): string {
+  const k = ((index % 8) + 8) % 8;
+  return `var(--pele-series-${k + 1},${SERIES[k]})`;
+}
+
+// Percentage of the first color, with the existing coordinate-number serialization.
+export function mixSrgb(first: string, second: string, percent: number): string {
+  return `color-mix(in srgb,${first} ${num(percent)}%,${second})`;
+}

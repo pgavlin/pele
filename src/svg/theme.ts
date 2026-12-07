@@ -1,12 +1,11 @@
+import { themeColor, colorVariables } from './colors.js';
+export { seriesColor } from './colors.js';
 import { RE_INVALID_XML, esc } from './builder.js';
 
 // Private aliases set once on the root element, so each use is short and the public
 // --pele-* tokens keep their fallbacks. The text color is set as well: an icon is drawn in
 // currentColor, which would otherwise be whatever color the page gives the diagram's container.
-export const ROOT_STYLE =
-  '--_bg:var(--pele-bg,#fff);--_fg:var(--pele-fg,#1f1f1f);--_m:var(--pele-muted,#6e6e6e);' +
-  '--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);' +
-  '--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5);color:var(--_fg)';
+export const ROOT_STYLE = colorVariables() + ';color:' + themeColor('foreground');
 
 export const FONT_MONO = 'var(--_fm)';
 export const RADIUS = 'var(--pele-radius,4px)';
@@ -26,7 +25,7 @@ export function rounded(attrs: string): string {
 }
 // The color of what a diagram marks as critical. It is not one of the series colors, as a theme
 // may put those in any order.
-export const CRITICAL = 'var(--pele-critical,#e45756)';
+export const CRITICAL = themeColor('critical');
 
 // A list of font names, quoted or not, and nothing that could end the declaration it is put in.
 const FAMILY = String.raw`(?:"[^"'\\\n<>{}();:@]*"|'[^"'\\\n<>{}();:@]*'|[\p{L}\p{N}_-][\p{L}\p{N}_ .-]*)`;
@@ -140,12 +139,4 @@ const RE_CLASS = /[^\w-]+/g;
 export function classNames(raw: string): string {
   const cleaned = raw.replace(RE_CLASS, ' ').trim();
   return cleaned === '' ? '' : ' ' + cleaned;
-}
-
-const SERIES = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#72b7b2', '#eeca3b', '#b279a2', '#9d755d'];
-
-// Color for the nth data series in a chart, cycling through eight tokens.
-export function seriesColor(index: number): string {
-  const k = ((index % 8) + 8) % 8;
-  return `var(--pele-series-${k + 1},${SERIES[k]})`;
 }

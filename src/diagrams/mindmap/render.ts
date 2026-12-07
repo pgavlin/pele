@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -268,7 +269,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
     // The root is neutral.
     const tint = ` fill="${color}" fill-opacity="${TINT}" stroke="${color}"`;
     let inner = '';
-    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`) : drawShape(shape, w[i], h[i], ' fill="var(--_s)" stroke="var(--_b)"', ' stroke="var(--_b)"');
+    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`) : drawShape(shape, w[i], h[i], ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`, ` stroke="${themeColor('border')}"`);
     else if (pill) inner = `<rect x="${num(-w[i] / 2)}" y="${num(-h[i] / 2)}" width="${num(w[i])}" height="${num(h[i])}" rx="${num(h[i] / 2)}"${tint}/>`;
     let shift = 0;
     if (node.icon && drawn[i]) {

@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { esc, escText, labelSvg, num, textStyle, type IconResolver } from '../../svg/builder.js';
@@ -25,8 +26,8 @@ const ICON_GAP = 6;
 const PRIORITY = new Map([
   ['very high', `stroke="${CRITICAL}"`],
   ['high', `stroke="${CRITICAL}" opacity="0.5"`],
-  ['low', 'stroke="var(--_m)" opacity="0.5"'],
-  ['very low', 'stroke="var(--_m)"'],
+  ['low', `stroke="${themeColor('muted')}" opacity="0.5"`],
+  ['very low', `stroke="${themeColor('muted')}"`],
 ]);
 
 // Lays out text for a fixed width. A word too long for a line is broken between characters,
@@ -220,11 +221,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
     const section = sections[index];
     const row = Math.floor(index / perRow);
     let body =
-      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="var(--_s)"${ROUNDED}/>` +
+      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="${themeColor('surface')}"${ROUNDED}/>` +
       textBlock(titles[index], COLUMN_PAD + 4, COLUMN_PAD, ' class="pele-cluster-label" font-weight="var(--_hw)"', icons) +
       `<text class="pele-count" x="${edge}" y="${num(
         COLUMN_PAD + line / 2 + small * 0.35
-      )}" text-anchor="end" font-size="${small}" fill="var(--_m)">${section.items.length}</text>`;
+      )}" text-anchor="end" font-size="${small}" fill="${themeColor('muted')}">${section.items.length}</text>`;
     if (has(section.icon)) {
       body += iconSvg(section.icon!, edge - countWidths[index] - ICON_GAP - glyph, COLUMN_PAD + (line - glyph) / 2, glyph, icons);
     }
@@ -234,7 +235,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
       const item = card.item;
       const priority = (item.priority ?? '').trim().toLowerCase();
       const color = PRIORITY.get(priority);
-      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="var(--_bg)" stroke="var(--_b)"${ROUNDED}/>`;
+      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>`;
       if (color !== undefined) {
         inner += `<path class="pele-priority" d="M2.5,5V${num(card.height - 5)}" fill="none" ${color} stroke-width="3" stroke-linecap="round"/>`;
       }
@@ -247,11 +248,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
         const top = bottom - card.meta;
         const href = baseUrl ? linkUrl(safeUrl(baseUrl.replace('#TICKET#', () => item.ticket!)), options) : undefined;
         if (href === undefined) {
-          inner += textBlock(card.ticket, CARD_PAD, top, ' class="pele-ticket" fill="var(--_m)"', icons);
+          inner += textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('muted')}"`, icons);
         } else {
           inner +=
             `<a href="${esc(href)}" target="_blank"${relAttr(options)}>` +
-            textBlock(card.ticket, CARD_PAD, top, ' class="pele-ticket" fill="var(--_c)"', icons) +
+            textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('accent')}"`, icons) +
             '</a>';
           links.push({ id: item.id, href, internal: false });
         }
@@ -261,7 +262,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
           card.assigned,
           cardWidth - CARD_PAD,
           bottom - card.assigned.height,
-          ' class="pele-assigned" fill="var(--_m)"',
+          ` class="pele-assigned" fill="${themeColor('muted')}"`,
           icons,
           true
         );

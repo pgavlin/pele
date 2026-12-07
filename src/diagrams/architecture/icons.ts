@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 // Outlines for the icon names Mermaid's architecture diagrams know without an icon pack, drawn on
 // a 24 by 24 grid. Any other name is left to the host's icon resolver.
 const GLYPHS = new Map<string, string>([
@@ -10,5 +11,5 @@ const GLYPHS = new Map<string, string>([
 
 export function builtinIcon(name: string): string {
   const d = GLYPHS.get(name);
-  return d === undefined ? '' : `<path d="${d}" stroke="var(--_fg)" stroke-width="1.5"/>`;
+  return d === undefined ? '' : `<path d="${d}" stroke="${themeColor('foreground')}" stroke-width="1.5"/>`;
 }

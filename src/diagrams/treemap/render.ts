@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { inkFill } from '../../svg/ink.js';
@@ -117,7 +118,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
           text += `<text x="${num(x + SIDE + 2)}" y="${num(baseline + labelSize * 0.35)}" font-weight="var(--_hw)"${short ? ` font-size="${labelSize}"` : ''}${ink}${style.text}>${esc(label.text)}</text>`;
         }
         if (withValue && valueSize * LINE <= HEADER) {
-          text += `<text class="pele-value" x="${num(x + b.w - SIDE - 2)}" y="${num(baseline + valueSize * 0.35)}" font-size="${tiny}" text-anchor="end"${ink || ' fill="var(--_m)"'}${style.text}>${esc(value)}</text>`;
+          text += `<text class="pele-value" x="${num(x + b.w - SIDE - 2)}" y="${num(baseline + valueSize * 0.35)}" font-size="${tiny}" text-anchor="end"${ink || ` fill="${themeColor('muted')}"`}${style.text}>${esc(value)}</text>`;
         }
       }
       // A section is a tint of its color, unless a class gives it a fill of its own. Headerless
@@ -159,7 +160,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
     (sections ? `<g class="pele-sections" font-size="${small}">${sections}</g>` : '') +
-    (leaves ? `<g class="pele-leaves" text-anchor="middle" fill="var(--_bg)">${leaves}</g>` : '');
+    (leaves ? `<g class="pele-leaves" text-anchor="middle" fill="${themeColor('background')}">${leaves}</g>` : '');
 
   return {
     svg: svgDocument('treemap', totalWidth, totalHeight, size, options, model, content),

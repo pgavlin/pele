@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -607,10 +608,10 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
     const l = cx - label.width / 2;
     const plate = crosses(l, l + label.width);
     const back = plate
-      ? `<rect x="${num(l - 3)}" y="${num(cy - label.height / 2 + 2)}" width="${num(label.width + 6)}" height="${num(label.height - 4)}" rx="3" fill="var(--_bg)" stroke="none"/>`
+      ? `<rect x="${num(l - 3)}" y="${num(cy - label.height / 2 + 2)}" width="${num(label.width + 6)}" height="${num(label.height - 4)}" rx="3" fill="${themeColor('background')}" stroke="none"/>`
       : '';
     const fill = plate ? '' : under(l, l + label.width);
-    return back + labelSvg(label, cx, cy, frame ? ` class="pele-frame-label"${fill || ' fill="var(--_m)"'} stroke="none"` : fill, icons);
+    return back + labelSvg(label, cx, cy, frame ? ` class="pele-frame-label"${fill || ` fill="${themeColor('muted')}"`} stroke="none"` : fill, icons);
   };
   const leftEdge = (col: Column, extra = 0): number => (col.activations.length + extra > 0 ? col.x - ACT_W / 2 : col.x);
   const rightEdge = (col: Column, extra = 0): number => {
@@ -663,7 +664,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
   const badge = (i: number, cx: number, cy: number, w: number): string =>
     `<g class="pele-sequence-number"><rect x="${num(cx - w / 2)}" y="${num(cy - BADGE_H / 2)}" width="${num(w)}" height="${BADGE_H}" rx="${
       BADGE_H / 2
-    }" fill="var(--_l)" stroke="none"/><text x="${num(cx)}" y="${num(cy + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}" fill="var(--_bg)" stroke="none">${esc(
+    }" fill="${themeColor('line')}" stroke="none"/><text x="${num(cx)}" y="${num(cy + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}" fill="${themeColor('background')}" stroke="none">${esc(
       String(numbering.index[i])
     )}</text></g>`;
 
@@ -707,10 +708,10 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
             backed(label, frame.x0 + 8 + label.width / 2, dy + 2 + label.height / 2, true);
         }
         inner +=
-          `<rect x="${x}" y="${num(frame.top)}" width="${num(frame.tabW)}" height="${TAB_H}" fill="var(--_s)"${ROUNDED}/>` +
+          `<rect x="${x}" y="${num(frame.top)}" width="${num(frame.tabW)}" height="${TAB_H}" fill="${themeColor('surface')}"${ROUNDED}/>` +
           `<text class="pele-frame-kind" x="${num(frame.x0 + frame.tabW / 2)}" y="${num(
             frame.top + TAB_H / 2 + tiny * 0.35
-          )}" text-anchor="middle" font-size="${tiny}" font-weight="var(--_hw)" fill="var(--_m)" stroke="none">${frame.kind}</text>` +
+          )}" text-anchor="middle" font-size="${tiny}" font-weight="var(--_hw)" fill="${themeColor('muted')}" stroke="none">${frame.kind}</text>` +
           backed(
             frame.title,
             frame.x0 + frame.tabW + 8 + frame.title.width / 2,
@@ -738,7 +739,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       notesOut +=
         `<g class="pele-note" data-id="i${escText(m.id)}">` +
         `<rect x="${num(x)}" y="${num(top)}" width="${num(view.w)}" height="${num(h)}"${ROUNDED}/>` +
-        labelSvg(view.label, x + view.w / 2, top + h / 2, ' class="pele-label" stroke="none" fill="var(--_fg)"', icons) +
+        labelSvg(view.label, x + view.w / 2, top + h / 2, ` class="pele-label" stroke="none" fill="${themeColor('foreground')}"`, icons) +
         '</g>';
       y = top + h;
     } else if (view) {
@@ -761,7 +762,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       const circleTo = cc === LINETYPE.CENTRAL_CONNECTION || cc === LINETYPE.CENTRAL_CONNECTION_DUAL;
       const circleFrom = cc === LINETYPE.CENTRAL_CONNECTION_REVERSE || cc === LINETYPE.CENTRAL_CONNECTION_DUAL;
       let line: string | undefined;
-      let color = 'var(--_l)';
+      let color = themeColor('line');
       const circle = (cx: number, cy: number): string =>
         `<circle class="pele-central" cx="${num(cx)}" cy="${num(cy)}" r="${CENTRAL_R}" fill="${color}" stroke="none"/>`;
       const tailAtEnd = st.atStart && !st.atEnd;
@@ -887,8 +888,8 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
     const fill = run.box.fill === 'transparent' ? '' : resolveStyle([`fill:${run.box.fill}`]).shape;
     boxesOut +=
       `<g class="pele-cluster pele-box"${run.box.name ? ` data-id="${escText(run.box.name)}"` : ''}>` +
-      `<rect x="${num(x0)}" y="0" width="${num(x1 - x0)}" height="${num(bottom + boxPad)}" fill="var(--_a)" stroke="var(--_b)"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill)}/>` +
-      labelSvg(run.title, (x0 + x1) / 2, boxPad / 2 + 2 + run.title.height / 2, ` class="pele-cluster-label"${inkOn(run.box.fill) || ' fill="var(--_m)"'}`, icons) +
+      `<rect x="${num(x0)}" y="0" width="${num(x1 - x0)}" height="${num(bottom + boxPad)}" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill)}/>` +
+      labelSvg(run.title, (x0 + x1) / 2, boxPad / 2 + 2 + run.title.height / 2, ` class="pele-cluster-label"${inkOn(run.box.fill) || ` fill="${themeColor('muted')}"`}`, icons) +
       '</g>';
   }
   if (runs.length > 0) bottom += boxPad;
@@ -922,16 +923,16 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
     `<g transform="translate(${num(pad - minX)},${num(pad - minY)})">` +
       titleOut +
       (boxesOut ? `<g class="pele-boxes" font-size="${small}">${boxesOut}</g>` : '') +
-      (rectsOut.length > 0 ? `<g class="pele-rects" fill="var(--_a)">${rectsOut.reverse().join('')}</g>` : '') +
-      (lifelines ? `<g class="pele-lifelines" fill="none" stroke="var(--_b)">${lifelines}</g>` : '') +
+      (rectsOut.length > 0 ? `<g class="pele-rects" fill="${themeColor('surfaceAlt')}">${rectsOut.reverse().join('')}</g>` : '') +
+      (lifelines ? `<g class="pele-lifelines" fill="none" stroke="${themeColor('border')}">${lifelines}</g>` : '') +
       (activationsOut.length > 0
-        ? `<g class="pele-activations" fill="var(--_s)" stroke="var(--_b)">${activationsOut.reverse().join('')}</g>`
+        ? `<g class="pele-activations" fill="${themeColor('surface')}" stroke="${themeColor('border')}">${activationsOut.reverse().join('')}</g>`
         : '') +
-      (framesOut ? `<g class="pele-frames" font-size="${small}" stroke="var(--_b)">${framesOut}</g>` : '') +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round">${edgesOut}</g>` : '') +
-      (crossesOut ? `<g class="pele-destroys" fill="none" stroke="var(--_l)" stroke-width="1.5" stroke-linecap="round">${crossesOut}</g>` : '') +
+      (framesOut ? `<g class="pele-frames" font-size="${small}" stroke="${themeColor('border')}">${framesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (crossesOut ? `<g class="pele-destroys" fill="none" stroke="${themeColor('line')}" stroke-width="1.5" stroke-linecap="round">${crossesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}"${monospaced ? ` font-family="${FONT_MONO}"` : ''}>${labelsOut}</g>` : '') +
-      (notesOut ? `<g class="pele-notes" font-size="${small}" fill="var(--_a)" stroke="var(--_b)">${notesOut}</g>` : '') +
+      (notesOut ? `<g class="pele-notes" font-size="${small}" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}">${notesOut}</g>` : '') +
       (actorsOut ? `<g class="pele-nodes">${actorsOut}</g>` : '') +
       '</g>'
   );

@@ -1,6 +1,7 @@
+import { themeColor, mixSrgb } from './colors.js';
 import type { CNode } from '../layout/compound.js';
 import type { Label } from '../text/label.js';
-import { labelSvg, num, type IconResolver } from './builder.js';
+import { labelSvg, type IconResolver } from './builder.js';
 
 // The x of every route point, by its rounded y: the edges that cross a cluster's top border.
 export type Crossings = Map<number, number[]>;
@@ -62,7 +63,7 @@ export function struckTitle(
   let depth = 1;
   for (let p = nodes[index].parent; p >= 0 && depth < 8; p = nodes[p].parent) depth++;
   // Each cluster is half its fill over what is behind it.
-  const fill = `color-mix(in srgb,var(--_a) ${num(100 * (1 - 0.5 ** depth))}%,var(--_bg))`;
+  const fill = mixSrgb(themeColor('surfaceAlt'), themeColor('background'), 100 * (1 - 0.5 ** depth));
   return (
     `<g class="pele-cluster-title" data-id="${id}">` +
     labelSvg(label, x, y, ` fill="none" stroke="${fill}" stroke-width="5" stroke-linejoin="round"`, icons) +

@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { ARROW, marker } from '../../svg/edges.js';
@@ -198,7 +199,7 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
           d += `M${num(px(bone.at, from))},${num(sign * from)}L${num(px(bone.at, bone.rise))},${num(y)}`;
         }
         const right = px(bone.textEnd, bone.rise);
-        texts += labelSvg(bone.label, right - bone.label.width / 2, y, bone.depth > 2 ? ' fill="var(--_m)"' : '');
+        texts += labelSvg(bone.label, right - bone.label.width / 2, y, bone.depth > 2 ? ` fill="${themeColor('muted')}"` : '');
         minX = Math.min(minX, right - bone.label.width);
       }
       const boxY = endY + sign * (category.boxH / 2);
@@ -208,11 +209,11 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
       maxY = Math.max(maxY, boxY + category.boxH / 2);
       groups +=
         `<g class="pele-ishikawa-category" data-id="${escText(category.node.text)}">` +
-        `<path class="pele-ishikawa-bones" d="${d}" fill="none" stroke="var(--_l)"/>` +
-        marker('arrow_point', ax, 0, SLANT / LENGTH, -sign / LENGTH, 'var(--_l)') +
+        `<path class="pele-ishikawa-bones" d="${d}" fill="none" stroke="${themeColor('line')}"/>` +
+        marker('arrow_point', ax, 0, SLANT / LENGTH, -sign / LENGTH, themeColor('line')) +
         `<rect x="${num(endX - category.boxW / 2)}" y="${num(boxY - category.boxH / 2)}" width="${num(category.boxW)}" height="${num(
           category.boxH
-        )}" fill="var(--_s)" stroke="var(--_b)"${ROUNDED}/>` +
+        )}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
         labelSvg(category.label, endX, boxY, ' class="pele-label"') +
         (texts ? `<g class="pele-ishikawa-causes" font-size="${small}">${texts}</g>` : '') +
         '</g>';
@@ -220,11 +221,11 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
 
     const r = headH / 2;
     body =
-      `<path class="pele-ishikawa-spine" d="M${num(tail)},0H${num(-(ARROW - 1))}" fill="none" stroke="var(--_l)"/>` +
-      marker('arrow_point', 0, 0, 1, 0, 'var(--_l)') +
+      `<path class="pele-ishikawa-spine" d="M${num(tail)},0H${num(-(ARROW - 1))}" fill="none" stroke="${themeColor('line')}"/>` +
+      marker('arrow_point', 0, 0, 1, 0, themeColor('line')) +
       groups +
       `<g class="pele-ishikawa-head" data-id="${escText(root.text)}">` +
-      `<path d="M0,${num(-r)}H${num(headW - r)}A${num(r)},${num(r)} 0 0 1 ${num(headW - r)},${num(r)}H0Z" fill="var(--_s)" stroke="var(--_b)" stroke-linejoin="round"/>` +
+      `<path d="M0,${num(-r)}H${num(headW - r)}A${num(r)},${num(r)} 0 0 1 ${num(headW - r)},${num(r)}H0Z" fill="${themeColor('surface')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
       labelSvg(head, 12 + head.width / 2, 0, ' class="pele-label" font-weight="var(--_hw)"') +
       '</g>';
   }
@@ -278,12 +279,12 @@ function verticalCauses(model: IshikawaModel, options: RenderOptions): Rendered 
     width = Math.max(width, entry.x - pad + entry.w);
     const framed = entry.depth < 2;
     nodes += `<g class="pele-node ${entry.depth === 0 ? 'pele-ishikawa-head' : entry.depth === 1 ? 'pele-ishikawa-category' : 'pele-ishikawa-cause'}" data-id="${escText(entry.node.text)}">` +
-      (framed ? `<rect x="${num(entry.x)}" y="${num(entry.y)}" width="${num(entry.w)}" height="${num(entry.h)}" rx="${entry.depth === 0 ? 12 : 4}" fill="var(--_s)" stroke="var(--_b)"/>` : '') +
+      (framed ? `<rect x="${num(entry.x)}" y="${num(entry.y)}" width="${num(entry.w)}" height="${num(entry.h)}" rx="${entry.depth === 0 ? 12 : 4}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"/>` : '') +
       labelSvg(entry.label, entry.x + entry.w / 2, entry.y + entry.h / 2, ` class="pele-label"${entry.depth < 2 ? ' font-weight="var(--_hw)"' : ''}${entry.depth > 1 ? ` font-size="${small}"` : ''}`) + '</g>';
     if (entry.parent >= 0) {
       const parent = order[entry.parent];
       const gx = parent.x + indent / 2;
-      edges += `<path class="pele-edge" d="M${num(gx)},${num(parent.y + parent.h)}V${num(entry.y + entry.h / 2)}H${num(entry.x)}" fill="none" stroke="var(--_b)"/>`;
+      edges += `<path class="pele-edge" d="M${num(gx)},${num(parent.y + parent.h)}V${num(entry.y + entry.h / 2)}H${num(entry.x)}" fill="none" stroke="${themeColor('border')}"/>`;
     }
   }
   const totalWidth = Math.ceil(width + 2 * pad), height = Math.ceil(Math.max(pad + title.height, y - 12) + pad);

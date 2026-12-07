@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -438,8 +439,8 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     edgesOut +=
       `<g class="pele-edge" data-id="${id}">` +
       `<path d="${pathData(points, edge.lhsInto && !s.wire ? trimLength + s.gap : 0, edge.rhsInto && !e.wire ? trimLength + e.gap : 0)}"/>` +
-      (edge.lhsInto ? marker('arrow_point', s.x + s.dx * s.gap, s.y + s.dy * s.gap, -s.dx, -s.dy, 'var(--_l)') : '') +
-      (edge.rhsInto ? marker('arrow_point', e.x + e.dx * e.gap, e.y + e.dy * e.gap, -e.dx, -e.dy, 'var(--_l)') : '') +
+      (edge.lhsInto ? marker('arrow_point', s.x + s.dx * s.gap, s.y + s.dy * s.gap, -s.dx, -s.dy, themeColor('line')) : '') +
+      (edge.rhsInto ? marker('arrow_point', e.x + e.dx * e.gap, e.y + e.dy * e.gap, -e.dx, -e.dy, themeColor('line')) : '') +
       '</g>';
     let best = -1;
     let bestLength = -1;
@@ -514,11 +515,11 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
         head += iconSlot(group.icon, start, cy - badge / 2, badge, icons);
         textX += badge + 6;
       }
-      head += labelSvg(label, textX + label.width / 2, cy, ' class="pele-cluster-label" fill="var(--_m)"', icons);
+      head += labelSvg(label, textX + label.width / 2, cy, ` class="pele-cluster-label" fill="${themeColor('muted')}"`, icons);
     }
     clusters +=
       `<g class="pele-cluster" data-id="${escText(group.id)}">` +
-      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="var(--_a)" fill-opacity="0.5" stroke="var(--_b)"${ROUNDED}/>` +
+      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="${themeColor('surfaceAlt')}" fill-opacity="0.5" stroke="${themeColor('border')}"${ROUNDED}/>` +
       head +
       '</g>';
   }
@@ -530,7 +531,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     const node = nodes[i];
     const at = `data-id="${escText(node.id)}" transform="translate(${num(centerX(i))},${num(Y[nodeRow[i]])})"`;
     if (node.type === 'junction') {
-      nodesOut += `<g class="pele-node pele-junction" ${at}><circle cy="${num(half)}" r="${DOT}" fill="var(--_l)"/></g>`;
+      nodesOut += `<g class="pele-node pele-junction" ${at}><circle cy="${num(half)}" r="${DOT}" fill="${themeColor('line')}"/></g>`;
       continue;
     }
     let inner = '';
@@ -543,7 +544,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     }
     nodesOut +=
       `<g class="pele-node pele-service" ${at}>` +
-      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="var(--_s)" stroke="var(--_b)"${ROUNDED}/>` +
+      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
       inner +
       labelSvg(labels[i], 0, iconSize + LABEL_GAP + labels[i].height / 2, ' class="pele-label"', icons) +
       '</g>';
@@ -557,7 +558,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
   const oy = Math.round(pad + titleHeight - minY);
   const body =
     (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-    (edgesOut ? `<g class="pele-edges" fill="none" stroke="var(--_l)" stroke-linecap="round" stroke-linejoin="round">${edgesOut}</g>` : '') +
+    (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round" stroke-linejoin="round">${edgesOut}</g>` : '') +
     (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
     (nodesOut ? `<g class="pele-nodes">${nodesOut}</g>` : '');
   const svg = svgDocument(

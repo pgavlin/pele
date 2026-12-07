@@ -1,3 +1,4 @@
+import { themeColor } from '../../svg/colors.js';
 import { PeleError } from '../../errors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -396,10 +397,10 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
 
   const content =
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    (grid ? `<path class="pele-grid" d="${grid}" stroke="var(--_a)"/>` : '') +
+    (grid ? `<path class="pele-grid" d="${grid}" stroke="${themeColor('surfaceAlt')}"/>` : '') +
     `<g class="pele-plot">${series}${lines}</g>` +
-    (axis ? `<path class="pele-axis" d="${axis}" fill="none" stroke="var(--_b)"/>` : '') +
-    (labels ? `<g class="pele-axis-labels" font-size="${small}" fill="var(--_m)">${labels}</g>` : '') +
+    (axis ? `<path class="pele-axis" d="${axis}" fill="none" stroke="${themeColor('border')}"/>` : '') +
+    (labels ? `<g class="pele-axis-labels" font-size="${small}" fill="${themeColor('muted')}">${labels}</g>` : '') +
     (titles ? `<g class="pele-axis-titles" font-size="${small}">${titles}</g>` : '') +
     (outside ? `<g class="pele-data-labels" font-size="${tiny}">${outside}</g>` : '') +
     (pointLabels ? `<g class="pele-point-labels" font-size="${tiny}">${pointLabels}</g>` : '') +

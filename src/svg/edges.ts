@@ -1,3 +1,4 @@
+import { themeColor } from './colors.js';
 import { ease } from '../layout/layered.js';
 import type { Label } from '../text/label.js';
 import type { IconResolver } from '../types.js';
@@ -446,7 +447,7 @@ export function edgeInk(fill: Fill, line = ''): string {
 // Markers with the page color inside them, with the fill's color there instead.
 export function hollowOn(markers: string, fill: Fill): string {
   const color = /[";]fill:([^;"]*)/.exec(fill.shape)?.[1].trim();
-  return color ? markers.replace(/ fill="var\(--_bg\)"/g, ` fill="${color}"`) : markers;
+  return color ? markers.replaceAll(` fill="${themeColor('background')}"`, ` fill="${color}"`) : markers;
 }
 
 // The ink of the innermost fill that holds the whole edge, '' for a casing where it crosses a border, or undefined off fills.
@@ -481,8 +482,8 @@ export function casing(d: string, markers: string, line = '', thick = false): st
 export function edgeCasing(path: EdgePath, startType: string, endType: string, line = '', thick = false): string {
   return casing(
     path.d,
-    marker(startType, path.sx, path.sy, path.sdx, path.sdy, 'var(--_bg)', 'var(--_bg)') +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, 'var(--_bg)', 'var(--_bg)'),
+    marker(startType, path.sx, path.sy, path.sdx, path.sdy, themeColor('background'), themeColor('background')) +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, themeColor('background'), themeColor('background')),
     line,
     thick
   );
@@ -490,7 +491,7 @@ export function edgeCasing(path: EdgePath, startType: string, endType: string, l
 
 export function casingsSvg(casings: string): string {
   return casings
-    ? `<g class="pele-casings" fill="none" stroke="var(--_bg)" stroke-width="${1 + CASE}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${casings}</g>`
+    ? `<g class="pele-casings" fill="none" stroke="${themeColor('background')}" stroke-width="${1 + CASE}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${casings}</g>`
     : '';
 }
 
@@ -500,7 +501,7 @@ export function edgeLabelSvg(id: string, label: Label, x: number, y: number, att
   const h = label.height;
   return (
     `<g class="pele-edge-label" data-id="${escText(id)}">` +
-    `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" rx="3" fill="var(--_bg)"/>` +
+    `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" rx="3" fill="${themeColor('background')}"/>` +
     labelSvg(label, x, y, attrs, icons) +
     '</g>'
   );
