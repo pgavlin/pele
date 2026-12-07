@@ -57,7 +57,7 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.api.json",
     "test": "vitest run --exclude \"tests/website/**\"",
     "test:website": "vitest run tests/website",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",

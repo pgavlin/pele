@@ -78,6 +78,48 @@ Set CSS variables on the diagram or a parent element to customize colors and fon
 
 Charts use `--pele-series-1` through `--pele-series-8`. Colors adapt to theme changes without being re-rendered. See [Theming](https://pele.run/theming) for all variables, fonts, and class names.
 
+## Fork API additions (declarations only)
+
+This fork declares three independent render options: `themeValues`,
+`concreteValues`, and `mathMode`. **They do not affect rendering yet.** Theme
+resolution, concrete emission, and math-mode enforcement will follow separately.
+Existing options and output are unchanged.
+
+```ts
+import type { RenderOptions, ThemeValues } from 'pele';
+
+const themeValues: ThemeValues = {
+  background: '#ffffff',
+  foreground: '#202020',
+  surface: '#f5f5f5',
+  accent: '#4263eb',
+  radius: 4,
+};
+
+const options: RenderOptions = {
+  themeValues,
+  concreteValues: true,
+  mathMode: 'svg',
+  links: false,
+  images: false,
+  responsive: false,
+};
+```
+
+The declared theme inputs are background, foreground, muted, line, border, surface,
+surfaceAlt, accent, critical, foregroundOnLight, foregroundOnDark, eight series
+colors, radius, and normal/bold title, heading and bold weights. Fonts remain in
+the existing font options. There is no canvas option or background rectangle;
+background is a reference color for internal fills, mixing and contrast.
+
+The intended omitted-option behavior is unchanged CSS-dependent output and
+`mathMode: 'svg-or-html'`. Other modes are `'disabled'` and `'svg'`.
+These modes will control whether the existing math resolver is used and whether
+HTML results are accepted; they do not provide a typesetter. Color syntax,
+validation, precedence, and resolution are not implemented by these declarations.
+
+All new types are exported by both `pele` and `pele/core`.
+
 ## Security
 
 Pele escapes diagram text, filters links and styles, and limits source and output size. See [Security](https://pele.run/security) for handling untrusted diagrams, displaying errors, and supplying icons.

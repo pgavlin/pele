@@ -12,7 +12,38 @@ export type MathResolver = (tex: string, size: number) => MathMarkup | null | un
 
 export type MonospacePart = 'members' | 'attributes' | 'files' | 'messages';
 
+export type MathMode = 'disabled' | 'svg' | 'svg-or-html';
+
+// Concrete color syntax and validation will be defined with theme resolution.
+export type Color = string;
+export type FontWeight = 'normal' | 'bold';
+export type SeriesColors = readonly [Color, Color, Color, Color, Color, Color, Color, Color];
+
+export interface ThemeValues {
+  // A reference color for fills, mixing and contrast; never paints a canvas.
+  background?: Color;
+  foreground?: Color;
+  muted?: Color;
+  line?: Color;
+  border?: Color;
+  surface?: Color;
+  surfaceAlt?: Color;
+  accent?: Color;
+  critical?: Color;
+  foregroundOnLight?: Color;
+  foregroundOnDark?: Color;
+  series?: SeriesColors;
+  radius?: number;
+  titleWeight?: FontWeight;
+  headingWeight?: FontWeight;
+  boldWeight?: FontWeight;
+}
+
 export interface RenderOptions {
+  // API declarations only in this checkpoint; rendering support follows separately.
+  themeValues?: ThemeValues;
+  concreteValues?: boolean;
+  mathMode?: MathMode;
   measurer?: TextMeasurer;
   // The fonts labels are measured in, and drawn in where the page sets no --pele-font or
   // --pele-font-mono.
