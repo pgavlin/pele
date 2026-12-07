@@ -5,7 +5,7 @@ import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesColor } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { fitWidth, titleRoom } from '../common/fit-width.js';
 import type { RadarModel } from './model.js';
@@ -159,7 +159,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
       '</g>';
   });
 
-  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 8 : 0;
   const bodyWidth = Math.max(x1 - x0, title.width);
   const totalWidth = Math.ceil(bodyWidth + 2 * pad);

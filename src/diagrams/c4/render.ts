@@ -61,7 +61,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
   const links: LinkInfo[] = [];
-  const { order, boxes } = layoutC4(db, measurer, size, small, tight ? Math.max(80, (options.maxWidth ?? 320) - 2 * pad) : undefined, gap);
+  const { order, boxes } = layoutC4(db, measurer, size, small, tight ? Math.max(80, (options.maxWidth ?? 320) - 2 * pad) : undefined, gap, colorContext);
   const root = order[0];
 
   let minX = 0;
@@ -284,7 +284,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     }
   }
 
-  const title = layoutLabel(db.title, false, measurer, size, tight ? titleRoom(options) : 4000, Style.Bold);
+  const title = layoutLabel(db.title, false, measurer, size, tight ? titleRoom(options) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(maxX - minX, title.width);
   const width = Math.ceil(inner + 2 * pad);

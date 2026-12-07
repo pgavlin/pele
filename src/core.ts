@@ -169,10 +169,10 @@ export function render(source: string | DiagramModel, options: RenderOptions = {
     // entity codes turned into their characters, as `data-icon` and `data-id` in the SVG do.
     const resolve = options.icons;
     const icons = resolve && ((name: string) => resolve(decodeEntities(name)));
-    const colors = createColorContext(type, config, options);
+    const colors = tagErrors({ type, mermaidType }, () => createColorContext(type, config, options));
     const rendered = tagErrors({ type, mermaidType }, () =>
       withMath(diagram.math ? options.math : undefined, () =>
-        withIcons(icons, () => diagram.render(model, config, { ...options, responsive, icons }, colors))
+        withIcons(icons, () => diagram.render(model, config, colors.measureOptions({ ...options, responsive, icons }), colors))
       )
     );
     const outputLimit = options.outputLimit ?? DEFAULT_OUTPUT_LIMIT;

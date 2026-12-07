@@ -6,7 +6,7 @@ import { marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
 import { ROUNDED } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { fitWidth } from '../common/fit-width.js';
 import type { WardleyNode } from './builder.js';
@@ -179,7 +179,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     const node = at.node;
     if (node.className === 'anchor') {
       let label = anchorLabels.get(node);
-      if (!label) anchorLabels.set(node, (label = text(node.label, small, tight ? Math.max(64, plotW / 2) : 4000, Style.Bold)));
+      if (!label) anchorLabels.set(node, (label = text(node.label, small, tight ? Math.max(64, plotW / 2) : 4000, colorContext.weightStyle('heading'))));
       return 1 / Math.hypot(ux / (label.width / 2 + 5), uy / (small * 0.8));
     }
     if (node.isPipelineParent) return SQUARE / Math.SQRT2;
@@ -305,7 +305,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     const oy = node.labelOffsetY === undefined ? undefined : clamp(node.labelOffsetY, -5000, 5000);
     let caption: string;
     if (anchor) {
-      const label = anchorLabels.get(node) ?? text(node.label, small, tight ? Math.max(64, plotW / 2) : 4000, Style.Bold);
+      const label = anchorLabels.get(node) ?? text(node.label, small, tight ? Math.max(64, plotW / 2) : 4000, colorContext.weightStyle('heading'));
       caption = centered(label, x + (ox ?? 0), y + (oy ?? -3), ` class="pele-label" font-size="${small}" font-weight="var(--_hw)"`);
     } else {
       const label = text(node.label, small);
@@ -332,7 +332,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
 
   let annotations = '';
   for (const annotation of model.annotations) {
-    const label = text(String(annotation.number), tiny, 4000, Style.Bold);
+    const label = text(String(annotation.number), tiny, 4000, colorContext.weightStyle('heading'));
     let marks = '';
     for (const coordinate of annotation.coordinates) {
       const x = projectX(coordinate.x);
@@ -373,7 +373,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
 
   let notes = '';
   for (const note of model.notes) {
-    notes += starting(text(note.text, small, Math.min(360, plotW * 0.6), Style.Bold), projectX(note.x), projectY(note.y), ` class="pele-wardley-note" font-size="${small}" font-weight="var(--_hw)"`);
+    notes += starting(text(note.text, small, Math.min(360, plotW * 0.6), colorContext.weightStyle('heading')), projectX(note.x), projectY(note.y), ` class="pele-wardley-note" font-size="${small}" font-weight="var(--_hw)"`);
   }
 
   // Accelerators point right, deaccelerators left.
@@ -391,13 +391,13 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     forces +=
       `<g class="pele-wardley-${forward ? 'accelerator' : 'deaccelerator'}" data-id="${escText(name)}">` +
       `<path d="${d}" fill="${themeColor('surface', colorContext)}" stroke="${lineColor(colorContext)}"/>` +
-      centered(text(name, tiny + 1, 160, Style.Bold), x + FORCE_WIDTH / 2, y + half + 8 + 12, ` font-size="${tiny + 1}" font-weight="var(--_hw)"`) +
+      centered(text(name, tiny + 1, 160, colorContext.weightStyle('heading')), x + FORCE_WIDTH / 2, y + half + 8 + 12, ` font-size="${tiny + 1}" font-weight="var(--_hw)"`) +
       '</g>';
   };
   for (const a of model.accelerators) force(a.name, a.x, a.y, true);
   for (const d of model.deaccelerators) force(d.name, d.x, d.y, false);
 
-  const title = layoutLabel(model.title, false, measurer, size, tight ? Math.max(80, plotW) : 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, tight ? Math.max(80, plotW) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const left = Math.min(minX, plotW / 2 - title.width / 2);
   const right = Math.max(maxX, plotW / 2 + title.width / 2);

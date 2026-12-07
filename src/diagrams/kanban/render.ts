@@ -178,7 +178,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
   for (const section of sections) {
     const countWidth = measurer.width(String(section.items.length), small, 0);
     const reserved = countWidth + 12 + (has(section.icon) ? glyph + ICON_GAP : 0);
-    const title = fitLabel(section.label, true, measurer, size, cardWidth - 8 - reserved, Style.Bold);
+    const title = fitLabel(section.label, true, measurer, size, cardWidth - 8 - reserved, colorContext.weightStyle('heading'));
     headHeight = Math.max(headHeight, title.height);
     countWidths.push(countWidth);
     titles.push(title);
@@ -212,7 +212,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
   }
   const boardHeight = rowHeights.length > 0 ? rowTops[rowTops.length - 1] + rowHeights[rowHeights.length - 1] : 0;
 
-  const title = titleLabel(model.title, measurer, size, titleRoom(options));
+  const title = titleLabel(model.title, measurer, size, titleRoom(options), colorContext);
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
   const boardWidth = Math.max(Math.min(sections.length, perRow) * (columnWidth + COLUMN_GAP) - COLUMN_GAP, 0);
   const width = Math.max(boardWidth, title.width);

@@ -93,7 +93,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
   for (const node of graph.nodes) {
     const styles = node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles;
     const style = resolveStyle(styles, colorContext);
-    const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const textStyle = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const markdown = node.labelType === 'markdown';
     const fontSize = style.fontSize ?? size;
     let view: NodeView;
@@ -204,7 +204,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     portSep: 20,
   });
 
-  const title = layoutLabel(db.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(db.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(layout.width, title.width);
   const ox = pad + (inner - layout.width) / 2;

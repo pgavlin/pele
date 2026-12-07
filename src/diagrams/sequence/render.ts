@@ -442,7 +442,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
         frames[i] = frame;
         if (frame.x0 > frame.x1) [frame.x0, frame.x1] = spanAll();
         if (frame.kind !== 'rect') {
-          frame.tabW = measurer.width(frame.kind, tiny, Style.Bold) + 14;
+          frame.tabW = measurer.width(frame.kind, tiny, colorContext.weightStyle('heading')) + 14;
           // A block grows to the right to give its texts up to FRAME_TEXT of width before they wrap.
           for (let k = 0; k < frame.dividers.length; k++) {
             const raw = messages[frame.dividers[k]].message;
@@ -898,7 +898,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
   let minY = 0;
   let titleOut = '';
   const room = titleRoom(options);
-  const plainTitle = titleLabel(db.title, measurer, size, tight ? room : Infinity);
+  const plainTitle = titleLabel(db.title, measurer, size, tight ? room : Infinity, colorContext);
   const title = tight ? breakLabel(plainTitle, measurer, Math.max(120, room)) : plainTitle;
   if (minX > maxX) extend(0, Math.max(title.width, 40));
   if (title.width > 0) {

@@ -5,7 +5,7 @@ import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { ROUNDED, classNames, resolveStyle, seriesColor } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { capWidth } from '../common/fit-width.js';
 import type { QuadrantModel, QuadrantText } from './db.js';
@@ -60,7 +60,7 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
   const label = (text: QuadrantText | undefined, fontSize: number, max: number): Label =>
     layoutLabel(text?.text, text?.type === 'markdown', measurer, fontSize, Math.max(max, 40));
 
-  const title = layoutLabel(model.title, false, measurer, titleSize, Math.max(width - 2 * outer, 40), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, titleSize, Math.max(width - 2 * outer, 40), colorContext.weightStyle('title'));
   const titlePad = length(config, 'titlePadding', 10, 200);
   const titleSpace = title.height > 0 ? title.height + titlePad : 0;
 

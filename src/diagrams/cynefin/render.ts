@@ -81,7 +81,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
 
   const block = (name: DomainName): Block => {
     const meta = META.get(name)!;
-    const title = layoutLabel(meta[0], false, measurer, size, 4000, Style.Bold);
+    const title = layoutLabel(meta[0], false, measurer, size, 4000, colorContext.weightStyle('heading'));
     const subtitles: Label[] = [];
     if (showDescriptions) {
       for (const text of [meta[1], meta[2]]) if (text) subtitles.push(layoutLabel(text, false, measurer, small, 4000, Style.Italic));
@@ -127,7 +127,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
     else quadH = Math.max(quadH, taller);
   }
 
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const width = 2 * quadW;
   const height = 2 * quadH;

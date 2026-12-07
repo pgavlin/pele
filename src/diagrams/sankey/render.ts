@@ -6,7 +6,7 @@ import { svgDocument } from '../../svg/root.js';
 import { resolveStyle, seriesColor } from '../../svg/theme.js';
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { fitWidth, titleRoom } from '../common/fit-width.js';
 import type { SankeyModel } from './db.js';
@@ -236,7 +236,7 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
       `<title>${from} → ${to}: ${esc(prefix)}${rounded(link.value)}${esc(suffix)}</title></path>`;
   }
 
-  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(maxX - minX, title.width);
   const ox = pad - minX + (inner - (maxX - minX)) / 2;

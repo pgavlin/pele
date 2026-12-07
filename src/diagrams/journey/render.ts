@@ -5,7 +5,7 @@ import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { ROUNDED, seriesColor } from '../../svg/theme.js';
 import type { Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { turnToFit } from '../common/fit-width.js';
 import { fitLabel, plainLabel } from '../common/fit.js';
@@ -93,7 +93,7 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
   }
 
   const bodyW = n > 0 ? GUTTER + plotW : 0;
-  const title = fitLabel(model.title, measurer, size, Math.max(bodyW, 320), Style.Bold);
+  const title = fitLabel(model.title, measurer, size, Math.max(bodyW, 320), colorContext.weightStyle('title'));
   const titleH = title.height > 0 ? title.height + 16 : 0;
   const width = Math.max(bodyW, title.width, n > 0 ? GUTTER + legendW : 0);
   const left = pad + (width - bodyW) / 2 + GUTTER;
@@ -107,7 +107,7 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
     while (end < n && tasks[end].section === tasks[i].section) end++;
     let label: Label | undefined;
     if (tasks[i].section !== '') {
-      label = fitLabel(tasks[i].section, measurer, small, (end - i) * pitch - GAP - 2 * PAD_X, Style.Bold);
+      label = fitLabel(tasks[i].section, measurer, small, (end - i) * pitch - GAP - 2 * PAD_X, colorContext.weightStyle('heading'));
       bandH = Math.max(bandH, Math.max(label.height, lineH) + 2 * BAND_PAD);
     }
     runs.push({ start: i, count: end - i, label });
@@ -224,7 +224,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
   const room = Math.max(140, (options.maxWidth ?? 320) - 2 * pad);
-  const title = fitLabel(model.title, measurer, size, room, Style.Bold);
+  const title = fitLabel(model.title, measurer, size, room, colorContext.weightStyle('title'));
   const names = journeyActors(model.tasks).filter(name => name !== '');
   const actors = new Map(names.map((name, i) => [name, i]));
   let y = pad + (title.height ? title.height + 16 : 0);
@@ -234,7 +234,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
   model.tasks.forEach((task, index) => {
     if (task.section !== section) {
       section = task.section;
-      const head = fitLabel(section, measurer, size, room - 16, Style.Bold);
+      const head = fitLabel(section, measurer, size, room - 16, colorContext.weightStyle('heading'));
       if (head.height) {
         body += labelSvg(head, pad + 8 + head.width / 2, y + head.height / 2, ' class="pele-cluster-label" font-weight="var(--_hw)"');
         width = Math.max(width, head.width + 16);

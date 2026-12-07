@@ -95,7 +95,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
   const bands = new Map<EmLane, Band>();
   let labelColumn = 0;
   for (const lane of model.lanes) {
-    const label = layoutLabel(lane.label, false, measurer, small, 4000, Style.Bold);
+    const label = layoutLabel(lane.label, false, measurer, small, 4000, colorContext.weightStyle('heading'));
     labelColumn = Math.max(labelColumn, label.width);
     bands.set(lane, { lane, label, right: -Infinity, y: 0, h: 0 });
   }
@@ -108,7 +108,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
   let previous: Placed | undefined;
   for (const box of model.boxes) {
     const band = bands.get(box.lane)!;
-    const name = layoutLabel(box.name, false, measurer, nameSize, 4000, Style.Bold);
+    const name = layoutLabel(box.name, false, measurer, nameSize, 4000, colorContext.weightStyle('heading'));
     const data = box.data ? hardWrap(box.data, DATA_COLUMNS) : [];
     const w = Math.max(BOX_MIN_WIDTH, Math.max(name.width, widest(data, mono, Style.Mono)) + 2 * BOX_PAD_X);
     const h = 2 * BOX_PAD_Y + name.height + (data.length > 0 ? 6 + data.length * monoStep : 0);
@@ -129,7 +129,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
   for (const item of placed) contentRight = Math.max(contentRight, item.x + item.w);
   const laneWidth = labelColumn + contentRight + LANE_PAD;
 
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const left = pad;
   const top = pad + titleHeight;
@@ -215,7 +215,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
   let cards = '';
   let cardsRight = 0;
   const card = (kind: string, heading: string, frame: string, rows: string[]): void => {
-    const head = layoutLabel(`${heading} · ${frame}${names.has(frame) ? ' ' + names.get(frame)! : ''}`, false, measurer, small, 4000, Style.Bold);
+    const head = layoutLabel(`${heading} · ${frame}${names.has(frame) ? ' ' + names.get(frame)! : ''}`, false, measurer, small, 4000, colorContext.weightStyle('heading'));
     const w = Math.max(head.width, widest(rows, small, 0)) + 2 * BOX_PAD_X;
     const h = 2 * BOX_PAD_Y + head.height + rows.length * smallStep;
     const cy = bottom + (cards === '' && bands.size === 0 ? 0 : CARD_GAP);
@@ -291,7 +291,7 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
   // Rails are never shared to save room: past what the width allows, the drawing is wider.
   const cardWidth = Math.max(CARD_MIN, room - gutter);
   const textRoom = cardWidth - 2 * BOX_PAD_X;
-  const title = layoutLabel(model.title, false, measurer, size, room, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, room, colorContext.weightStyle('title'));
   let y = pad + (title.height ? title.height + 12 : 0);
   let bottom = pad + title.height;
   let width = Math.max(title.width, cardWidth + gutter);
@@ -300,8 +300,8 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
   const text = (raw: string, fontSize: number, style = 0): Label => literalLabel(decodeEntities(raw), measurer, fontSize, textRoom, style);
   model.boxes.forEach((box, index) => {
     const laneRoom = passed.has(box) ? textRoom - ARROW_ROOM : textRoom;
-    const lane = breakLabel(layoutLabel(box.lane.label, false, measurer, small, laneRoom, Style.Bold), measurer, laneRoom);
-    const name = layoutLabel(box.name, false, measurer, small, textRoom - 36, Style.Bold);
+    const lane = breakLabel(layoutLabel(box.lane.label, false, measurer, small, laneRoom, colorContext.weightStyle('heading')), measurer, laneRoom);
+    const name = layoutLabel(box.name, false, measurer, small, textRoom - 36, colorContext.weightStyle('heading'));
     const data = box.data ? text(box.data, mono, Style.Mono) : undefined;
     const w = Math.max(cardWidth, lane.width + 2 * BOX_PAD_X, name.width + 2 * BOX_PAD_X + 36, (data?.width ?? 0) + 2 * BOX_PAD_X);
     const headH = lane.height + 12;
@@ -345,7 +345,7 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
   }
   const names = new Map(model.boxes.map(box => [box.id, box.name]));
   const card = (kind: string, heading: string, frame: string, raw: string): void => {
-    const head = layoutLabel(`${heading} · ${frame}${names.has(frame) ? ' ' + names.get(frame)! : ''}`, false, measurer, small, textRoom, Style.Bold);
+    const head = layoutLabel(`${heading} · ${frame}${names.has(frame) ? ' ' + names.get(frame)! : ''}`, false, measurer, small, textRoom, colorContext.weightStyle('heading'));
     const body = text(raw, small);
     const w = Math.max(cardWidth, head.width + 2 * BOX_PAD_X, body.width + 2 * BOX_PAD_X);
     const h = 2 * BOX_PAD_Y + head.height + body.height;

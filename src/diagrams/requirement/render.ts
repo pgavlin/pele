@@ -173,13 +173,13 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
   const cnodes: CNode[] = [];
   for (const node of graph.nodes) {
     const style = resolveStyle(node.cssStyles, colorContext);
-    const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const base = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const nameSize = style.fontSize ?? size;
     const bodySize = style.fontSize ?? small;
     const requirement = node.requirement;
     const element = node.element;
     const kind = restyle(layoutLabel(`«${requirement ? requirement.type : 'Element'}»`, false, measurer, bodySize, 4000), base, measurer);
-    const name = restyle(layoutLabel(node.id, true, measurer, nameSize, NAME_WRAP), base | Style.Bold, measurer);
+    const name = restyle(layoutLabel(node.id, true, measurer, nameSize, NAME_WRAP), base | colorContext.weightStyle('heading'), measurer);
     const fields: [string, string][] = requirement
       ? [
           ['ID', requirement.requirementId],
@@ -258,7 +258,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
 
   spreadEnds(cnodes, cedges, views);
 
-  const title = titleLabel(model.title, measurer, size, 4000);
+  const title = titleLabel(model.title, measurer, size, 4000, colorContext);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(layout.width, title.width);
   const ox = pad + (inner - layout.width) / 2;

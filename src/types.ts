@@ -15,7 +15,7 @@ export type MonospacePart = 'members' | 'attributes' | 'files' | 'messages';
 
 export type MathMode = 'disabled' | 'svg' | 'svg-or-html';
 
-// Concrete color syntax and validation will be defined with theme resolution.
+// Context-independent hex/named/rgb(a)/hsl(a) color; no CSS expressions or inheritance.
 export type Color = string;
 export type FontWeight = 'normal' | 'bold';
 export type SeriesColors = readonly [Color, Color, Color, Color, Color, Color, Color, Color];
@@ -41,9 +41,10 @@ export interface ThemeValues {
 }
 
 export interface RenderOptions {
-  // API declarations only in this checkpoint; rendering support follows separately.
   themeValues?: ThemeValues;
+  // Declared for the next emission checkpoint; not implemented yet.
   concreteValues?: boolean;
+  // Declared for separate math-policy work; not enforced yet.
   mathMode?: MathMode;
   measurer?: TextMeasurer;
   // The fonts labels are measured in, and drawn in where the page sets no --pele-font or

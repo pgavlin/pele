@@ -7,7 +7,7 @@ import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
 import { rounded, seriesColor } from '../../svg/theme.js';
 import type { Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { turnToFit } from '../common/fit-width.js';
 import { fitLabel, plainLabel } from '../common/fit.js';
@@ -106,14 +106,14 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     : slots > 0
       ? slots * pitch - GAP + (drawn ? TAIL + ARROW : 0)
       : 0;
-  const title = fitLabel(model.title, measurer, size, Math.max(bodyW, 320), Style.Bold);
+  const title = fitLabel(model.title, measurer, size, Math.max(bodyW, 320), colorContext.weightStyle('title'));
   const titleH = title.height > 0 ? title.height + 16 : 0;
   const width = Math.max(bodyW, title.width);
   const left = pad + (width - bodyW) / 2;
   const top = pad + titleH;
 
   const sectionLabel = (group: Group, w: number): Label =>
-    fitLabel(model.sections[group.section], measurer, size, w - 2 * PAD_X, Style.Bold);
+    fitLabel(model.sections[group.section], measurer, size, w - 2 * PAD_X, colorContext.weightStyle('heading'));
   const header = (group: Group, label: Label, x: number, y: number, w: number, h: number): string =>
     box(x, y, w, h, ` fill="${seriesColor(group.section, colorContext)}"`) +
     labelSvg(label, x + w / 2, y + h / 2, ' font-weight="var(--_hw)"' + onColor(group.section));

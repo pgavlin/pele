@@ -442,7 +442,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
   const view = (block: Block, index: number): View => {
     const type = block.type;
     const style = type === 'space' ? resolveStyle(NO_CLASSES, colorContext) : styleOf(block);
-    const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const textStyle = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const fontSize = style.fontSize ?? size;
     let kind = Kind.Leaf;
     let shape = '';
@@ -701,7 +701,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
 
   bound();
 
-  const title = titleLabel(model.title, measurer, size, tight ? titleRoom(options) : 4000);
+  const title = titleLabel(model.title, measurer, size, tight ? titleRoom(options) : 4000, colorContext);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(maxX - minX, title.width);
   const ox = pad - minX + (inner - (maxX - minX)) / 2;
@@ -741,7 +741,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       v.bw > v.nw &&
       (arrow || !FIXED.has(v.shape))
     ) {
-      const textStyle = (v.style.bold ? Style.Bold : 0) | (v.style.italic ? Style.Italic : 0);
+      const textStyle = colorContext.styledWeight((v.style.bold ? Style.Bold : 0) | (v.style.italic ? Style.Italic : 0), v.style.text);
       const room = v.label.width + (v.bw - v.nw);
       label = layoutLabel(v.block.label, false, measurer, v.label.size, room, textStyle);
     }

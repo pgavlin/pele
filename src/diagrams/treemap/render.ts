@@ -68,7 +68,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
     side: Math.round(3 + 3 * crowd),
   });
 
-  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 8 : 0;
   const left = pad + Math.max(0, (title.width - width) / 2);
   const top = pad + titleHeight;
@@ -96,7 +96,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
     const rect = `<rect x="${num(x)}" y="${num(y)}" width="${num(b.w)}" height="${num(b.h)}" fill="${color}"`;
     // Inline font sizes override SVG attributes, so truncate instead of shrinking.
     const fixed = style.fontSize;
-    const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const textStyle = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const ink = setsFill(style.shape) ? inkFill(style, undefined, colorContext) : seriesInkFill(b.series, colorContext);
 
     if (node.children !== undefined) {
@@ -111,7 +111,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
         const withValue = !short && valueWidth > 0 && room - valueWidth - 12 >= 3 * labelSize;
         const label =
           labelSize * LINE < b.header
-            ? fitText(name, withValue ? room - valueWidth - 12 : room, labelSize, labelSize, measurer, textStyle | Style.Bold)
+            ? fitText(name, withValue ? room - valueWidth - 12 : room, labelSize, labelSize, measurer, textStyle | colorContext.weightStyle('heading'))
             : undefined;
         const baseline = y + b.header / 2 + 1;
         drawn = label?.text;

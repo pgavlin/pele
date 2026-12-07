@@ -288,7 +288,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
     else out += group;
   }
 
-  const title = titleLabel(model.title, measurer, size, titleRoom(options));
+  const title = titleLabel(model.title, measurer, size, titleRoom(options), colorContext);
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
   const width = Math.max(maxX - minX, title.width);
   const totalWidth = Math.ceil(width + 2 * pad);

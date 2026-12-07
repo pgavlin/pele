@@ -50,7 +50,7 @@ export function svgDocument(
     if (used.has(alias)) weights += `;--_${alias}:var(--pele-${name}-weight,bold)`;
   }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${rootStyle(colorContext)}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono))}${paletteStyle(colorContext)}" fill="${themeColor('foreground', colorContext)}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${rootStyle(colorContext)}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono))}${paletteStyle(colorContext)}${esc(colorContext.hostStyle())}" fill="${themeColor('foreground', colorContext)}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
     head +
     content +
     '</svg>'

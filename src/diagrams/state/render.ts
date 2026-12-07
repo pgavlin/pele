@@ -244,7 +244,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
     const view = views[i];
     const node = view.node!;
     const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext);
-    const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const textStyle = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const fontSize = style.fontSize ?? size;
     view.style = style;
     let c: CNode | undefined;
@@ -683,7 +683,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
       casingsSvg(casings, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}${notesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}${notesOut}</g>`, colorContext
   );
   const svg = svgDocument('state', titled.width, titled.height, size, options, db, titled.content, colorContext);
 

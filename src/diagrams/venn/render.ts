@@ -84,7 +84,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
     for (const i of inside) if (circles[i].r < circles[smallest].r) smallest = i;
     const style = styleOf(key);
     const text = subset.label ?? (subset.sets.length === 1 ? subset.sets[0] : undefined);
-    const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const base = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const others = neighbors[smallest].filter((i) => !within.has(i));
     let spot = findSpot(circles, inside, others);
     // A region that other circles cover, or all but cover, is written across them instead.
@@ -153,7 +153,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
   }
   if (circles.length === 0) minX = minY = maxX = maxY = 0;
 
-  const title = layoutLabel(model.title && normalizeText(model.title), false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title && normalizeText(model.title), false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(maxX - minX, title.width);
   const ox = pad + (inner - (maxX - minX)) / 2 - minX;

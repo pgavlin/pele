@@ -6,7 +6,7 @@ import { svgDocument } from '../../svg/root.js';
 import { ROUNDED } from '../../svg/theme.js';
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { turnToFit, titleRoom } from '../common/fit-width.js';
 import { literalLabel } from '../common/literal-label.js';
@@ -85,7 +85,7 @@ function draw(model: PacketModel, config: Config, options: RenderOptions, down: 
 
   const gap = Math.min(paddingX, bitWidth - 1);
   const width = rows.length > 0 ? bitsPerRow * bitWidth - gap : 0;
-  const title = layoutLabel(model.title, false, measurer, size, down ? titleRoom(options) : 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, down ? titleRoom(options) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + (rowsHeight > 0 ? 12 : 0) : 0;
 
   // The pieces of a field split across rows share its label, so each width is fitted once.

@@ -7,7 +7,7 @@ import { edgeLabelSvg, marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
 import { ROUNDED } from '../../svg/theme.js';
 import { layoutLabel, type Label, type Span } from '../../text/label.js';
-import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { IconResolver, RenderOptions, Rendered } from '../../types.js';
 import type { ArchitectureModel } from './db.js';
 import { builtinIcon } from './icons.js';
@@ -551,7 +551,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
       '</g>';
   }
 
-  const title = layoutLabel(model.title, false, measurer, size, tight ? titleRoom(options) : 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, tight ? titleRoom(options) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const width = Math.ceil(Math.max(maxX - minX, title.width) + 2 * pad);
   const height = Math.ceil(maxY - minY + titleHeight + 2 * pad);

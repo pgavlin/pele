@@ -6,7 +6,7 @@ import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesColor } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { capWidth } from '../common/fit-width.js';
 import type { XyChartModel } from './db.js';
@@ -81,7 +81,7 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
   const lineHeight = text('0', small, 4000).height;
   const tinyHeight = text('0', tiny, 4000).height;
 
-  const title = layoutLabel(on(chart, 'showTitle') ? model.title : undefined, false, measurer, size, width - 2 * pad, Style.Bold);
+  const title = layoutLabel(on(chart, 'showTitle') ? model.title : undefined, false, measurer, size, width - 2 * pad, colorContext.weightStyle('title'));
   const titleSpace = title.height > 0 ? title.height + 12 : 0;
 
   const legend: { index: number; label: Label }[] = [];

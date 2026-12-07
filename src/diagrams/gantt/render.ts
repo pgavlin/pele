@@ -5,7 +5,7 @@ import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { criticalColor, ROUNDED, resolveStyle } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { LinkInfo, RenderOptions, Rendered } from '../../types.js';
 import { capWidth } from '../common/fit-width.js';
 import { linked } from '../../util/url.js';
@@ -124,7 +124,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
   }
   const hasPlot = start <= stop;
 
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
 
   if (!hasPlot) {

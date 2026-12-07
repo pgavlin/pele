@@ -222,7 +222,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     const lineHeight = Math.round(memberSize * 1.5);
     // The generic type is escaped so that `<T>` is not read as a tag.
     const generic = cls.type ? '&lt;' + parseGenericTypes(cls.type).replace(/</g, '&lt;').replace(/>/g, '&gt;') + '&gt;' : '';
-    const label = layoutLabel(cls.label + generic, false, measurer, fontSize, 4000, Style.Bold | (style.italic ? Style.Italic : 0));
+    const label = layoutLabel(cls.label + generic, false, measurer, fontSize, 4000, colorContext.styledWeight(colorContext.weightStyle('heading') | (style.italic ? Style.Italic : 0), style.text));
     const annotations = cls.annotations.length > 0 ? cls.annotations.map((a) => mathText(`«${a.trim()}»`, tiny) ?? `«${decodeEntities(a).trim()}»`) : NO_TEXT;
     const attributes = cls.members.length > 0 ? cls.members.map((m) => memberLine(m, measurer, memberSize, mono(style))) : NO_LINES;
     const methods = cls.methods.length > 0 ? cls.methods.map((m) => memberLine(m, measurer, memberSize, mono(style))) : NO_LINES;
@@ -666,7 +666,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       (struckTitles ? `<g class="pele-cluster-titles">${struckTitles}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
       (cardsOut ? `<g class="pele-cardinalities" font-size="${tiny}" fill="${themeColor('muted', colorContext)}">${cardsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
   const svg = svgDocument('class', titled.width, titled.height, size, options, db, titled.content, colorContext);
 

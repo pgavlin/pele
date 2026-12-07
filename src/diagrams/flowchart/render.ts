@@ -91,7 +91,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     const style = resolveStyle(
       node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext
     );
-    const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const textStyle = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const markdown = node.labelType === 'markdown';
     const fontSize = style.fontSize ?? size;
     let view: NodeView;
@@ -195,7 +195,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     ? variant.layout(cnodes, cedges, rootDir, layoutOptions, tight)
     : compoundLayout(cnodes, cedges, rootDir, layoutOptions);
 
-  const title = titleLabel(db.title, measurer, size, tight ? titleRoom(options) : 4000);
+  const title = titleLabel(db.title, measurer, size, tight ? titleRoom(options) : 4000, colorContext);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(layout.width, title.width);
   const ox = pad + (inner - layout.width) / 2;

@@ -203,7 +203,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
     const style = resolveStyle(
       node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext
     );
-    const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const base = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const mono = monospaced && !/[";]font-family:/.test(style.text) ? Style.Mono : 0;
     const nameSize = style.fontSize ?? size;
     const rowSize = style.fontSize ?? smallSize;
@@ -305,7 +305,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
     layoutWidth = Math.max(layoutWidth, c.x + c.w / 2 + MARKER_LENGTH + LOOP * 0.75 + 10 + reach);
   }
 
-  const title = titleLabel(db.title, measurer, size, 4000);
+  const title = titleLabel(db.title, measurer, size, 4000, colorContext);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(layoutWidth, title.width);
   const ox = pad + (inner - layoutWidth) / 2;

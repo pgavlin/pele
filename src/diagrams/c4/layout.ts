@@ -1,6 +1,7 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { ARROW } from '../../svg/edges.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, type TextMeasurer } from '../../text/measurer.js';
+import { type TextMeasurer } from '../../text/measurer.js';
 import type { C4Db } from './db.js';
 import { HEAD, LABEL_PAD, LANE, NARROW, type Box } from './route.js';
 import type { C4Boundary, C4Element, C4Shape } from './types.js';
@@ -70,14 +71,14 @@ function formOf(shape: C4Shape): string {
   return kind.endsWith('person') ? 'person' : kind.endsWith('_db') ? 'cyl' : kind.endsWith('_queue') ? 'h-cyl' : 'rect';
 }
 
-function measure(shape: C4Shape, measurer: TextMeasurer, size: number, small: number, width = SHAPE_W): Node {
+function measure(shape: C4Shape, measurer: TextMeasurer, size: number, small: number, width = SHAPE_W, colorContext = new ColorContext()): Node {
   const form = formOf(shape);
   const capW = form === 'h-cyl' ? 36 : 0;
   const capH = form === 'person' ? HEAD : form === 'cyl' ? 24 : 0;
   const inner = width - 2 * PAD_X - capW;
   const labels = [
     layoutLabel('«' + shape.kind.replace(/_/g, ' ') + '»', false, measurer, small - 1, inner),
-    layoutLabel(shape.label, false, measurer, size, inner, Style.Bold),
+    layoutLabel(shape.label, false, measurer, size, inner, colorContext.weightStyle('heading')),
     layoutLabel(shape.techn ? `[${shape.techn}]` : undefined, false, measurer, small, inner),
     layoutLabel(shape.descr, false, measurer, small, inner),
   ];
@@ -124,14 +125,14 @@ function rows(boxes: Box[], perRow: number, gapX: number, gapY: number, stretch:
 
 // Mermaid's grid: in each boundary, its shapes in rows of c4ShapeInRow, then the boundaries inside it
 // in rows of c4BoundaryInRow, each sized around its own content.
-export function layoutC4(db: C4Db, measurer: TextMeasurer, size: number, small: number, room: number | undefined, gap: number): Layout {
+export function layoutC4(db: C4Db, measurer: TextMeasurer, size: number, small: number, room: number | undefined, gap: number, colorContext = new ColorContext()): Layout {
   const groupPad = room === undefined ? GROUP_PAD : 12;
   const groups = new Map<C4Boundary, Group>();
   for (const boundary of db.boundaries) {
     const labelRoom = room === undefined ? 4000 : Math.max(80, room - 2 * HEAD_LEFT - 2 * GROUP_PAD * 2);
     const labels = boundary.parent
       ? [
-          layoutLabel(boundary.label, false, measurer, size, labelRoom, Style.Bold),
+          layoutLabel(boundary.label, false, measurer, size, labelRoom, colorContext.weightStyle('heading')),
           layoutLabel(boundary.type ? `[${boundary.type}]` : undefined, false, measurer, small, labelRoom),
           layoutLabel(boundary.descr, false, measurer, small, labelRoom),
         ]
@@ -175,7 +176,7 @@ export function layoutC4(db: C4Db, measurer: TextMeasurer, size: number, small: 
     if (shape.parent) {
       const depth = depths.get(shape.parent) ?? 0;
       const nodeWidth = room === undefined ? SHAPE_W : Math.max(100, Math.min(SHAPE_W, room - 2 * depth * groupPad - 32));
-      groups.get(shape.parent)?.nodes.push(measure(shape, measurer, size, small, nodeWidth));
+      groups.get(shape.parent)?.nodes.push(measure(shape, measurer, size, small, nodeWidth, colorContext));
     }
   }
 

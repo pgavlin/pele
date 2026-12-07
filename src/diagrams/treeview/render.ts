@@ -72,7 +72,7 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
   const rowHeight = Math.round(size * 1.5) + 2 * paddingY;
   const iconSize = size;
 
-  const title = layoutLabel(model.title, false, measurer, size, tight ? titleRoom(options) : 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, tight ? titleRoom(options) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
 
   // Siblings line up: when one entry of a folder has an icon, the others leave room for one.
@@ -94,7 +94,7 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
     const text = decodeEntities(node.name);
     const labelX = x + (slot ? iconSize + ICON_GAP : 0);
     const room = Math.max(40, (options.maxWidth ?? 320) - 2 * pad - 2 * HIGHLIGHT_OVERHANG - labelX);
-    const style = (node.nodeType === 'directory' ? Style.Bold : 0) | (mono ? Style.Mono : 0);
+    const style = (node.nodeType === 'directory' ? colorContext.weightStyle('heading') : 0) | (mono ? Style.Mono : 0);
     const label = tight ? literalLabel(text, measurer, size, room, style) : undefined;
     const description = tight && node.description ? literalLabel(decodeEntities(node.description), measurer, size, room, Style.Italic) : undefined;
     const width = label ? label.width : measurer.width(text, size, style);

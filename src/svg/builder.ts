@@ -2,6 +2,7 @@ import { decodeEntities } from '../text/entities.js';
 import { num } from './number.js';
 export { num };
 import { Style } from '../text/measurer.js';
+import { INHERITED_NORMAL_WEIGHT } from '../text/weight-role.js';
 import type { Label } from '../text/label.js';
 import type { IconResolver, MathMarkup } from '../types.js';
 
@@ -138,14 +139,18 @@ export function spanStyle(style: number): string {
 export function sharedStyle(label: Label): number {
   let shared = Style.Bold | Style.Italic | Style.Mono;
   let any = false;
+  let inheritedNormal = false;
   for (const line of label.lines) {
     for (const span of line) {
       if (span.icon !== undefined || span.text === '') continue;
       shared &= span.style;
+      inheritedNormal ||= !!(span.style & INHERITED_NORMAL_WEIGHT);
       any = true;
     }
   }
-  return any ? shared : 0;
+  // Emphasis added below an explicitly normal parent must stay on the child.
+  // Hoisting it to a text element with its own weight would change the cascade.
+  return any ? inheritedNormal ? shared & ~Style.Bold : shared : 0;
 }
 
 // Adds that emphasis to a text element's attributes, unless they give a weight of their own.

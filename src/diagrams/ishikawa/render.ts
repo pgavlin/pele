@@ -7,7 +7,7 @@ import { svgDocument } from '../../svg/root.js';
 import { ROUNDED } from '../../svg/theme.js';
 import { breakLabel } from '../common/literal-label.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { turnToFit, titleRoom } from '../common/fit-width.js';
 import type { IshikawaModel, IshikawaNode } from './types.js';
@@ -142,7 +142,7 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
   const pad = options.padding ?? 8;
   if (down) return verticalCauses(model, options, colorContext);
   const root = model.root;
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
 
   let body = '';
@@ -151,7 +151,7 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
   let minY = 0;
   let maxY = 0;
   if (root) {
-    const head = layoutLabel(root.text, false, measurer, size, 200, Style.Bold);
+    const head = layoutLabel(root.text, false, measurer, size, 200, colorContext.weightStyle('heading'));
     const headH = Math.max(head.height + 24, 48);
     const headW = head.width + 24 + headH / 2;
     const categories = root.children.map((node, i) => arrange(node, i % 2 === 0, measurer, size, small));
@@ -255,7 +255,7 @@ function verticalCauses(model: IshikawaModel, options: RenderOptions, colorConte
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
   const room = Math.max(140, (options.maxWidth ?? 320) - 2 * pad);
-  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), colorContext.weightStyle('title'));
   const order: { node: IshikawaNode; depth: number; parent: number; x: number; y: number; w: number; h: number; label?: Label }[] = [];
   const pending = model.root ? [{ node: model.root!, depth: 0, parent: -1 }] : [];
   let depth = 0;
@@ -272,7 +272,7 @@ function verticalCauses(model: IshikawaModel, options: RenderOptions, colorConte
   for (const entry of order) {
     entry.x = pad + entry.depth * indent;
     const labelRoom = Math.max(60, room - entry.depth * indent - 20);
-    entry.label = breakLabel(layoutLabel(entry.node.text, false, measurer, entry.depth < 2 ? size : small, labelRoom, entry.depth < 2 ? Style.Bold : 0), measurer, labelRoom);
+    entry.label = breakLabel(layoutLabel(entry.node.text, false, measurer, entry.depth < 2 ? size : small, labelRoom, entry.depth < 2 ? colorContext.weightStyle('heading') : 0), measurer, labelRoom);
     entry.w = entry.label.width + 20;
     entry.h = entry.label.height + 12;
     entry.y = y;

@@ -227,7 +227,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
 
   for (const node of graph.nodes) {
     const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext);
-    const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
+    const base = colorContext.styledWeight((style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0), style.text);
     const fontSize = style.fontSize ?? size;
     const markdown = node.labelType === 'markdown';
     const stereotype = text(node.stereotype && `«${node.stereotype}»`, false, measurer, tiny, 200, base);
@@ -246,7 +246,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     } else {
       if (node.jsonRows) {
         view.kind = Kind.Json;
-        view.label = text(node.label, false, measurer, fontSize, 4000, base | Style.Bold);
+        view.label = text(node.label, false, measurer, fontSize, 4000, base | colorContext.weightStyle('heading'));
         let valueW = 0;
         for (const row of node.jsonRows) {
           const key = text(row.key, false, measurer, small, 4000, base);
@@ -329,7 +329,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     portSep: 20,
   });
 
-  const title = titleLabel(model.title, measurer, size, 4000);
+  const title = titleLabel(model.title, measurer, size, 4000, colorContext);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
   const inner = Math.max(layout.width, title.width);
   const ox = pad + (inner - layout.width) / 2;

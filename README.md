@@ -78,12 +78,11 @@ Set CSS variables on the diagram or a parent element to customize colors and fon
 
 Charts use `--pele-series-1` through `--pele-series-8`. Colors adapt to theme changes without being re-rendered. See [Theming](https://pele.run/theming) for all variables, fonts, and class names.
 
-## Fork API additions (declarations only)
+## Fork theme inputs
 
-This fork declares three independent render options: `themeValues`,
-`concreteValues`, and `mathMode`. **They do not affect rendering yet.** Theme
-resolution, concrete emission, and math-mode enforcement will follow separately.
-Existing options and output are unchanged.
+`themeValues` supplies explicit host theme values in the existing CSS-dependent
+output mode. `concreteValues` and `mathMode` remain declarations only: concrete
+emission and math-policy enforcement are separate checkpoints.
 
 ```ts
 import type { RenderOptions, ThemeValues } from 'pele';
@@ -94,39 +93,60 @@ const themeValues: ThemeValues = {
   surface: '#f5f5f5',
   accent: '#4263eb',
   radius: 4,
+  titleWeight: 'normal',
 };
 
 const options: RenderOptions = {
   themeValues,
-  concreteValues: true,
-  mathMode: 'svg',
   links: false,
   images: false,
   responsive: false,
 };
 ```
 
-The declared theme inputs are background, foreground, muted, line, border, surface,
+The theme inputs are background, foreground, muted, line, border, surface,
 surfaceAlt, accent, critical, foregroundOnLight, foregroundOnDark, eight series
 colors, radius, and normal/bold title, heading and bold weights. Fonts remain in
 the existing font options. There is no canvas option or background rectangle;
 background is a reference color for internal fills, mixing and contrast.
 
-The intended omitted-option behavior is unchanged CSS-dependent output and
-`mathMode: 'svg-or-html'`. Other modes are `'disabled'` and `'svg'`.
-These modes will control whether the existing math resolver is used and whether
-HTML results are accepted; they do not provide a typesetter. Color syntax,
-validation, precedence, and resolution are not implemented by these declarations.
+Host colors accept hex (3/4/6/8 digits), CSS named colors including transparent,
+rgb/rgba and hsl/hsla literals. Context-dependent values such as currentColor,
+CSS variables, inheritance, light-dark and color-mix are rejected. Radius must
+be finite and nonnegative; weights must be normal or bold. All supplied fields
+are validated, even if unused by the current family. Invalid host values return
+a PeleError with code `invalid-options`, rather than silently falling back.
+The host interface deliberately does not use the more permissive Mermaid-input
+style/color acceptance rules.
 
-All new types are exported by both `pele` and `pele/core`.
+Explicit host values take precedence over applicable Mermaid theme variables,
+then Pele defaults. Existing family-specific theme-variable palette mappings are
+preserved; supplying one host field does not discard other configured values.
+A supplied series palette replaces all eight slots and retains the existing
+eight-slot cycle. Series-label contrast uses those selected colors with Pele's
+existing contrast policy. Explicit Mermaid element styles still override theme
+defaults. Existing input filtering/fallback is unchanged.
 
-Internally, each compilation now creates an explicit color context and passes it
-through diagram renderers and SVG helpers. Theme/concrete-value options are
-snapshotted but not resolved yet. Color-dependent attributes, shape tables,
-contrast memoization, and configured palettes belong to that context rather than
-to module-level color state. The low-level `Diagram.render` hook receives the
-context as an optional fourth argument; the ordinary `render` API is unchanged.
-Standalone internal helpers retain default CSS behavior when no context is given.
+Supplied values are emitted as root-level `--pele-*` declarations in a fixed order.
+Normal browser cascade rules still apply; this is not forced recoloring or a
+security policy. Omitted fields retain their existing behavior, and omitted/empty
+themeValues preserve output byte-for-byte. Weight choices affect measurement as
+well as emitted tokens. Internal title/heading/explicit-weight markers are removed
+before invoking the host's TextMeasurer, which still sees the existing public
+style bits. External CSS can still override emitted values; Pele cannot measure
+such later page-style changes.
+
+All new types are exported by both `pele` and `pele/core`. The intended
+`mathMode` values are `'disabled'`, `'svg'`, and `'svg-or-html'`, but are not yet
+enforced. They will control use of the existing math resolver and acceptance of
+HTML results, not provide a typesetter.
+
+Internally, each compilation creates an explicit color context and passes it
+through diagram renderers and SVG helpers. Color-dependent attributes, shape
+tables, contrast memoization, and configured palettes belong to that context
+rather than module-level color state. The low-level `Diagram.render` hook receives
+the context as an optional fourth argument; the ordinary `render` API is unchanged.
+Standalone internal helpers retain default CSS behavior without a context.
 
 ## Security
 

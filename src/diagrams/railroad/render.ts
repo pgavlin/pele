@@ -240,7 +240,7 @@ function draw(model: RailroadModel, config: Config, options: RenderOptions, tigh
   const loopDown = turn(0, '-', '');
   const loopUp = turn(0, '-', '-');
 
-  const title = layoutLabel(model.title, false, m.measurer, base, tight ? titleRoom(options) : 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, m.measurer, base, tight ? titleRoom(options) : 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
   const headHeight = Math.round(headSize * 1.5);
   const textShift = size * 0.35;
@@ -411,7 +411,7 @@ function draw(model: RailroadModel, config: Config, options: RenderOptions, tigh
       markers +
       nodes +
       '</g>';
-    width = Math.max(width, end + 2 * radius - pad, m.measurer.width(name, headSize, Style.Bold));
+    width = Math.max(width, end + 2 * radius - pad, m.measurer.width(name, headSize, colorContext.weightStyle('heading')));
     bottom = baseline + box.down;
     top = bottom + m.sep + RULE_GAP;
   }

@@ -4,6 +4,7 @@ import { esc } from './builder.js';
 import { ink, plainColor } from './ink.js';
 import { inputColor } from './colors.js';
 import { ColorContext } from './color-context.js';
+import { parseColorLiteral, rgbaCss } from './color-literals.js';
 
 // Mermaid's palette theme variables, which set a diagram's own series colors. `first` is the
 // number of the variable for the first series. Mindmap branches start at cScale1, as cScale0
@@ -104,18 +105,20 @@ const NONE: Palette = { style: '', inks: [] };
 // The --pele-series-* declarations for the palette a diagram's theme variables set. An entry
 // that isn't a usable color leaves its series in the theme's color.
 export function palette(type: DiagramType, config: Config, colorContext: ColorContext = new ColorContext()): Palette {
-  const found = entries(type, record(config.themeVariables));
+  const host = colorContext.themeValues?.series;
+  const found = host ? {list:host, repeat:false} : entries(type, record(config.themeVariables));
   if (found === undefined || found.list.length === 0) return NONE;
   const { list, repeat } = found;
   let style = '';
   const inks: (string | undefined)[] = [];
   for (let i = 0; i < SLOTS; i++) {
     if (!repeat && i >= list.length) break;
-    const accepted = safeColor(list[i % list.length]);
+    const accepted = host ? host[i] : safeColor(list[i % list.length]);
     if (accepted === undefined) continue;
-    const color = inputColor(accepted, colorContext);
+    const color = host ? accepted : inputColor(accepted, colorContext);
     style += `;--pele-series-${i + 1}:${color}`;
-    inks[i] = ink(`;fill:${color}`, undefined, colorContext);
+    const contrast = host ? rgbaCss(parseColorLiteral(color)!) : color;
+    inks[i] = ink(`;fill:${contrast}`, undefined, colorContext);
   }
   return style === '' ? NONE : { style: esc(style), inks };
 }

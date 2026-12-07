@@ -35,7 +35,9 @@ describe('per-compilation color context', () => {
     const a = render(source, {...options, themeValues:theme, concreteValues:true});
     theme.accent = '#abcdef';
     const b = render(source, {...options, themeValues:theme, concreteValues:false});
-    expect(a).toEqual(b); // Both options remain declarations-only in this checkpoint.
+    expect(a.svg).toContain('--pele-accent:#123456');
+    expect(b.svg).toContain('--pele-accent:#abcdef');
+    expect([a.width, a.height]).toEqual([b.width, b.height]);
     expect(seen[0]).not.toBe(seen[1]);
     expect(seen[0].themeValues?.accent).toBe('#123456');
     expect(seen[1].themeValues?.accent).toBe('#abcdef');

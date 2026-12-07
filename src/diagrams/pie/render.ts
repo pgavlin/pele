@@ -6,7 +6,7 @@ import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
 import { seriesColor } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { fitWidth, titleRoom } from '../common/fit-width.js';
 import type { PieModel } from './model.js';
@@ -71,7 +71,7 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
   legendWidth += legend.length > 0 ? SWATCH + 8 : 0;
   const legendHeight = legend.length * ROW;
 
-  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, titleRoom(options), colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
 
   // A slice too thin for its percentage gets the label outside the rim, which needs a margin.

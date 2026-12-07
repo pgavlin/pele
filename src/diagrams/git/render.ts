@@ -6,7 +6,7 @@ import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
 import { ROUNDED, seriesColor } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import { turnToFit } from '../common/fit-width.js';
 import { plainLabel } from '../common/fit.js';
@@ -363,7 +363,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
   }
 
   if (minX > maxX) grow(0, 0, 0, 0);
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 16 : 0;
   const inner = Math.max(maxX - minX, title.width);
   const width = Math.ceil(inner + 2 * pad);

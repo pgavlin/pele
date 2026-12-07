@@ -6,7 +6,7 @@ import type { Config } from '../../preprocess.js';
 import { labelSvg } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { layoutLabel } from '../../text/label.js';
-import { Style, defaultMeasurer } from '../../text/measurer.js';
+import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
 import type { InfoModel } from './model.js';
 
@@ -15,7 +15,7 @@ export function renderInfo(model: InfoModel, _config: Config, options: RenderOpt
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
 
-  const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
+  const title = layoutLabel(model.title, false, measurer, size, 4000, colorContext.weightStyle('title'));
   const titleHeight = title.height > 0 ? title.height + 8 : 0;
   const text = layoutLabel(`Pele v${version}`, false, measurer, size, 4000);
 

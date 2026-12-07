@@ -1,11 +1,12 @@
+import { ColorContext } from './color-context.js';
 import { layoutLabel, type Label } from '../text/label.js';
 import { withoutMath } from '../text/math.js';
-import { Style, type TextMeasurer } from '../text/measurer.js';
+import { type TextMeasurer } from '../text/measurer.js';
 import { labelSvg, num } from './builder.js';
 
 // Mermaid draws diagram titles as text, whatever they hold.
-export function titleLabel(title: string | undefined, measurer: TextMeasurer, size: number, maxWidth: number): Label {
-  return withoutMath(() => layoutLabel(title, false, measurer, size, maxWidth, Style.Bold));
+export function titleLabel(title: string | undefined, measurer: TextMeasurer, size: number, maxWidth: number, colorContext = new ColorContext()): Label {
+  return withoutMath(() => layoutLabel(title, false, measurer, size, maxWidth, colorContext.weightStyle('title')));
 }
 
 export interface Titled {
@@ -22,9 +23,10 @@ export function withTitle(
   pad: number,
   width: number,
   height: number,
-  content: string
+  content: string,
+  colorContext = new ColorContext()
 ): Titled {
-  const label = titleLabel(title, measurer, size, 4000);
+  const label = titleLabel(title, measurer, size, 4000, colorContext);
   if (label.height === 0) return { width, height, content };
   const shift = label.height + 12;
   const full = Math.max(width, Math.ceil(label.width + 2 * pad));

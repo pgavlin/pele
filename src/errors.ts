@@ -1,4 +1,4 @@
-export type PeleErrorCode = 'unsupported-diagram' | 'syntax' | 'semantic' | 'limit';
+export type PeleErrorCode = 'unsupported-diagram' | 'syntax' | 'semantic' | 'limit' | 'invalid-options';
 
 export class PeleError extends Error {
   code: PeleErrorCode;
