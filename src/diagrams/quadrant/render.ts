@@ -1,9 +1,10 @@
+import { fontWeight, roundedAttrs, classNames, resolveStyle, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED, classNames, resolveStyle, seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -111,8 +112,8 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
     taken.push(cx - text.width / 2, cy - text.height / 2, cx + text.width / 2, cy + text.height / 2);
     quadrants +=
       `<g class="pele-quadrant" data-id="${k + 1}">` +
-      `<rect x="${num(x)}" y="${num(y)}" width="${num(tileW)}" height="${num(tileH)}"${ROUNDED}/>` +
-      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="${themeColor('foreground', colorContext)}" stroke="none"`) +
+      `<rect x="${num(x)}" y="${num(y)}" width="${num(tileW)}" height="${num(tileH)}"${roundedAttrs(colorContext)}/>` +
+      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="${themeColor('foreground', colorContext)}" stroke="none"`, undefined, colorContext) +
       '</g>';
   }
 
@@ -120,13 +121,13 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
   if (hasX) {
     const y = xBelow ? top + h + xPad + xHeight / 2 : top - xPad - xHeight / 2;
     axes +=
-      labelSvg(xLeft, xRight.height > 0 ? left + w / 4 : left + xLeft.width / 2, y, '') +
-      labelSvg(xRight, left + (w * 3) / 4, y, '');
+      labelSvg(xLeft, xRight.height > 0 ? left + w / 4 : left + xLeft.width / 2, y, '', undefined, colorContext) +
+      labelSvg(xRight, left + (w * 3) / 4, y, '', undefined, colorContext);
   }
   if (hasY) {
     const x = yRight ? left + w + yPad + yHeight / 2 : left - yPad - yHeight / 2;
     const turned = (text: Label, y: number): string =>
-      text.height > 0 ? `<g transform="translate(${num(x)},${num(y)}) rotate(-90)"${sizeAttr(yAxisSize, xAxisSize)}>${labelSvg(text, 0, 0, '')}</g>` : '';
+      text.height > 0 ? `<g transform="translate(${num(x)},${num(y)}) rotate(-90)"${sizeAttr(yAxisSize, xAxisSize)}>${labelSvg(text, 0, 0, '', undefined, colorContext)}</g>` : '';
     axes +=
       turned(yBottom, yTop.height > 0 ? top + (h * 3) / 4 : top + h - yBottom.width / 2) + turned(yTop, top + h / 4);
   }
@@ -200,12 +201,12 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
       if (free) break;
     }
     if (careful) taken.push(tx - halfW, ty - halfH, tx + halfW, ty + halfH);
-    labels += labelSvg(text, tx, ty, ' class="pele-label"');
+    labels += labelSvg(text, tx, ty, ' class="pele-label"', undefined, colorContext);
   }
 
   // Mermaid puts each new point under the ones before it.
   const content =
-    labelSvg(title, width / 2, titlePad / 2 + title.height / 2, ` class="pele-title"${sizeAttr(titleSize, size)} font-weight="var(--_tw)"`) +
+    labelSvg(title, width / 2, titlePad / 2 + title.height / 2, ` class="pele-title"${sizeAttr(titleSize, size)} font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g class="pele-quadrants" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}">${quadrants}</g>` +
     (axes ? `<g class="pele-axis-labels" font-size="${xAxisSize}" fill="${themeColor('muted', colorContext)}">${axes}</g>` : '') +
     (dots.length > 0

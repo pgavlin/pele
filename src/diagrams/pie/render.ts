@@ -1,10 +1,11 @@
+import { fontWeight, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
-import { seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -158,14 +159,14 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
     legendOut +=
       `<g class="pele-legend-item" data-id="${escText(entries[index][0])}">` +
       `<rect x="${num(lx)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${seriesColor(index, colorContext)}"/>` +
-      labelSvg(label, lx + SWATCH + 8 + label.width / 2, y, '') +
+      labelSvg(label, lx + SWATCH + 8 + label.width / 2, y, '', undefined, colorContext) +
       '</g>';
   });
 
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(height + titleHeight + 2 * pad);
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g class="pele-slices" transform="translate(${num(cx)},${num(cy)})" stroke="${themeColor('background', colorContext)}" stroke-width="1" stroke-linejoin="round">${slices}</g>` +
     (labels
       ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle" fill="${themeColor('background', colorContext)}">${labels}</g>`

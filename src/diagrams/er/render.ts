@@ -1,3 +1,4 @@
+import { fontWeight, roundedAttrs, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
@@ -8,7 +9,7 @@ import { clusterTitleX, markCrossings, type Crossings } from '../../svg/cluster.
 import { casing, casingsSvg, edgeInk, edgeLabelSvg, fillUnder, hollowOn, routePath, type Fill } from '../../svg/edges.js';
 import { onDarkColor, onLightColor, ink, inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
+
 import { hasMath, labelLine, layoutLabel, lineMiddle, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import { decodeEntities } from '../../text/entities.js';
@@ -80,13 +81,13 @@ interface Loop {
 }
 
 // Writes a measured label starting at x, with the baseline of its first line at y.
-function textLeft(label: Label, x: number, y: number, attrs: string, icons: IconResolver | undefined, mono = 0): string {
+function textLeft(label: Label, x: number, y: number, attrs: string, icons: IconResolver | undefined, mono = 0, colorContext: ColorContext = new ColorContext()): string {
   const lines = label.lines;
   if (lines.length === 0) return '';
   const only = lines.length === 1 && lines[0].length === 1 ? lines[0][0] : undefined;
   // The short form collapses repeated spaces in monospace text.
   if (only && only.icon === undefined && only.math === undefined && only.style === mono && !(mono && only.text.includes('  '))) {
-    return `<text${textStyle(attrs, mono)} x="${num(x)}" y="${num(y)}">${esc(only.text)}</text>`;
+    return `<text${textStyle(attrs, mono, colorContext)} x="${num(x)}" y="${num(y)}">${esc(only.text)}</text>`;
   }
   const shared = sharedStyle(label);
   const shift = label.size * 0.35;
@@ -97,7 +98,7 @@ function textLeft(label: Label, x: number, y: number, attrs: string, icons: Icon
     const line = lines[i];
     const middle = top + lineMiddle(label, i);
     if (hasMath(line)) {
-      extra += labelSvg(labelLine(label, i), x + label.widths[i] / 2, middle, attrs, icons);
+      extra += labelSvg(labelLine(label, i), x + label.widths[i] / 2, middle, attrs, icons, colorContext);
       continue;
     }
     y = middle + shift;
@@ -115,13 +116,13 @@ function textLeft(label: Label, x: number, y: number, attrs: string, icons: Icon
         }</svg>`;
       } else if (span.text !== '') {
         const pos = hasIcon || !placed ? ` x="${num(sx)}" y="${num(y)}"` : '';
-        body += `<tspan${pos}${spanStyle(span.style & ~shared)}>${esc(span.text)}</tspan>`;
+        body += `<tspan${pos}${spanStyle(span.style & ~shared, colorContext)}>${esc(span.text)}</tspan>`;
         placed = true;
       }
       sx += span.width;
     }
   }
-  return `<text${textStyle(attrs, shared)} xml:space="preserve">${body}</text>${extra}`;
+  return `<text${textStyle(attrs, shared, colorContext)} xml:space="preserve">${body}</text>${extra}`;
 }
 
 // Mermaid reads `~` pairs as angle brackets. They are written as entities so the label parser
@@ -339,8 +340,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
       if (paints(view.style.shape)) fills.push({ box: [x, y, x + c.w, y + c.h], shape: view.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${escText(node.id)}">` +
-        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape)}/>` +
-        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons) +
+        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape, colorContext)}/>` +
+        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons, colorContext) +
         '</g>';
       continue;
     }
@@ -353,7 +354,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
     const color = inkFill(view.style, undefined, colorContext);
     const muted = color || ` fill="${themeColor('muted', colorContext)}"`;
     const shape = `x="${num(x0)}" y="${num(y0)}" width="${num(w)}" height="${num(h)}"`;
-    let name = labelSvg(view.label, 0, view.rows.length > 0 ? y0 + view.headH / 2 : 0, ` class="pele-label"${color}${text}`, icons);
+    let name = labelSvg(view.label, 0, view.rows.length > 0 ? y0 + view.headH / 2 : 0, ` class="pele-label"${color}${text}`, icons, colorContext);
     const display = decodeEntities(node.alias || node.label);
     if (/ internal-link(?: |$)/.test(classes + ' ') && name !== '' && options.links !== false) {
       // The name ends up in an href, so it gets the same check as a URL.
@@ -365,7 +366,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
 
     let body: string;
     if (view.rows.length === 0) {
-      body = `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape)}/>` + name;
+      body = `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape, colorContext)}/>` + name;
     } else {
       const rowLine = Math.round(view.rowSize * 1.5);
       const lineColor = view.style.stroke ? esc(view.style.stroke) : themeColor('border', colorContext);
@@ -379,7 +380,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
           if (r === view.rows.length - 1) {
             // The last row follows the box's rounded bottom corners: a rounded rect, squared off on top.
             stripes +=
-              `<rect ${span} y="${num(y)}" height="${num(row.h)}"${ROUNDED}/>` +
+              `<rect ${span} y="${num(y)}" height="${num(row.h)}"${roundedAttrs(colorContext)}/>` +
               `<rect ${span} y="${num(y)}" height="${num(row.h / 2)}"/>`;
           } else {
             stripes += `<rect ${span} y="${num(y)}" height="${num(row.h)}"/>`;
@@ -388,10 +389,10 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
         const baseline = y + ROW_PAD / 2 + rowLine / 2 + view.rowSize * 0.35;
         const [type, attribute, keys, comment] = row.cells;
         cells +=
-          textLeft(type, x0 + view.cols[0], baseline, ` class="pele-er-type"${muted}${text}`, icons, view.mono) +
-          textLeft(attribute, x0 + view.cols[1], baseline, ` class="pele-er-name"${color}${text}`, icons, view.mono) +
-          textLeft(keys, x0 + view.cols[2], baseline, ` class="pele-er-keys" font-size="${view.keySize}"${muted}${text}`, icons, view.mono) +
-          textLeft(comment, x0 + view.cols[3], baseline, ` class="pele-er-comment"${muted}${text}`, icons);
+          textLeft(type, x0 + view.cols[0], baseline, ` class="pele-er-type"${muted}${text}`, icons, view.mono, colorContext) +
+          textLeft(attribute, x0 + view.cols[1], baseline, ` class="pele-er-name"${color}${text}`, icons, view.mono, colorContext) +
+          textLeft(keys, x0 + view.cols[2], baseline, ` class="pele-er-keys" font-size="${view.keySize}"${muted}${text}`, icons, view.mono, colorContext) +
+          textLeft(comment, x0 + view.cols[3], baseline, ` class="pele-er-comment"${muted}${text}`, icons, undefined, colorContext);
         y += row.h;
       }
       const dividerY = num(y0 + view.headH);
@@ -399,12 +400,12 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
       const tone = ink(view.style.shape, undefined, colorContext);
       const shade = tone === onLightColor(colorContext) ? onDarkColor(colorContext) : tone === onDarkColor(colorContext) ? onLightColor(colorContext) : themeColor('background', colorContext);
       body =
-        `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape)}/>` +
+        `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape, colorContext)}/>` +
         // Over a fill the diagram chose, the shading is a tint of that fill. The opacity is on the
         // group because the two parts of the last row overlap.
         `<g class="pele-er-stripes" fill="${shade}"${view.style.shape.includes('fill:') ? ' opacity="0.6"' : ''}>${stripes}</g>` +
         `<path class="pele-er-divider" d="M${num(x0)},${dividerY}H${num(x0 + w)}" stroke="${lineColor}"/>` +
-        `<rect ${shape} fill="none" stroke="${themeColor('border', colorContext)}"${rounded(view.style.line)}/>` +
+        `<rect ${shape} fill="none" stroke="${themeColor('border', colorContext)}"${rounded(view.style.line, colorContext)}/>` +
         name +
         `<g class="pele-er-attributes" font-size="${view.rowSize}">${cells}</g>`;
     }
@@ -507,7 +508,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean,
     size,
     options,
     db,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +

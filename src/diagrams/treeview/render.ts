@@ -1,9 +1,10 @@
+import { fontWeight, fontMono, roundedAttrs, classNames } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { FONT_MONO, ROUNDED, classNames } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { literalLabel, leftLabelSvg } from '../common/literal-label.js';
 import { layoutLabel, type Label } from '../../text/label.js';
@@ -58,7 +59,7 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
   const pad = options.padding ?? 8;
   const icons = iconConfig(config);
   const mono = Array.isArray(options.monospace) && options.monospace.includes('files');
-  const family = mono ? ` font-family="${FONT_MONO}"` : '';
+  const family = mono ? ` font-family="${fontMono(colorContext)}"` : '';
 
   const { paddingX, paddingY, rowIndent, lineThickness } = treeSettings(config);
   let maxDepth = 0;
@@ -151,7 +152,7 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
       const x = inset + row.x - HIGHLIGHT_OVERHANG;
       inner += `<rect class="pele-tree-highlight" x="${num(x)}" y="${num(top + row.top + 1)}" width="${num(
         totalWidth - inset + HIGHLIGHT_OVERHANG - x
-      )}" height="${num(row.height - 2)}" fill="${themeColor('accent', colorContext)}" fill-opacity="0.14"${ROUNDED}/>`;
+      )}" height="${num(row.height - 2)}" fill="${themeColor('accent', colorContext)}" fill-opacity="0.14"${roundedAttrs(colorContext)}/>`;
     }
     if (row.icon !== undefined) {
       const name = row.icon.startsWith(BUILTIN_PACK + ':') ? row.icon.slice(BUILTIN_PACK.length + 1) : '';
@@ -164,14 +165,14 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
       )}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${drawn}</svg>`;
     }
     if (row.label) {
-      inner += leftLabelSvg(row.label, inset + row.labelX, top + row.top + paddingY, ` class="pele-label"${directory ? ' font-weight="var(--_hw)"' : ''}${family}`);
+      inner += leftLabelSvg(row.label, inset + row.labelX, top + row.top + paddingY, ` class="pele-label"${directory ? ` font-weight="${fontWeight('heading', colorContext)}"` : ''}${family}`, colorContext);
     } else if (row.text !== '') {
       inner += `<text class="pele-label" x="${num(inset + row.labelX)}" y="${num(cy + baseline)}"${
-        directory ? ' font-weight="var(--_hw)"' : ''
+        directory ? ` font-weight="${fontWeight('heading', colorContext)}"` : ''
       }${family} xml:space="preserve">${esc(row.text)}</text>`;
     }
     if (row.description) {
-      inner += leftLabelSvg(row.description, inset + row.labelX, top + row.top + paddingY + (row.label?.height ?? 0), ` class="pele-tree-description" font-style="italic" fill="${themeColor('muted', colorContext)}"`);
+      inner += leftLabelSvg(row.description, inset + row.labelX, top + row.top + paddingY + (row.label?.height ?? 0), ` class="pele-tree-description" font-style="italic" fill="${themeColor('muted', colorContext)}"`, colorContext);
     } else if (node.description) {
       inner += `<text class="pele-tree-description" x="${num(inset + descX)}" y="${num(
         cy + baseline
@@ -183,7 +184,7 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
   }
 
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     (guides ? `<g class="pele-tree-guides" fill="none" stroke="${themeColor('border', colorContext)}" stroke-width="${num(lineThickness)}">${guides}</g>` : '') +
     body;
 

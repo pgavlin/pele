@@ -1,10 +1,11 @@
+import { fontWeight, resolveStyle, seriesColor, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { ink } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
-import { resolveStyle, seriesColor, type ResolvedStyle } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -201,7 +202,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
         line.id === undefined
           ? ` class="pele-label"${line.size === size ? '' : ` font-size="${line.size}"`}${color ? ` fill="${color}"` : ''}${own}`
           : ` class="pele-venn-text" data-id="${escText(line.id)}" font-size="${tiny}" fill="${color ?? themeColor('muted', colorContext)}"${own}`;
-      content += labelSvg(line.label, x, y + line.label.height / 2, attrs);
+      content += labelSvg(line.label, x, y + line.label.height / 2, attrs, undefined, colorContext);
       y += line.label.height;
     }
     labels += `<g class="pele-venn-region" data-id="${id}">${content}</g>`;
@@ -214,7 +215,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
     size,
     options,
     {},
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       `<g class="pele-venn-sets">${sets}</g>` +
       (overlaps ? `<g class="pele-venn-overlaps">${overlaps}</g>` : '') +
       (labels ? `<g class="pele-venn-labels">${labels}</g>` : ''), colorContext

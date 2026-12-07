@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { esc, labelSvg, num, sharedStyle, spanStyle, textStyle } from '../../svg/builder.js';
 import { withHeights, type Label } from '../../text/label.js';
 import type { TextMeasurer } from '../../text/measurer.js';
@@ -78,21 +79,21 @@ export function breakLabel(label: Label, measurer: TextMeasurer, room: number): 
 
 // Writes a label with every line starting at x. A line is anchored at its start and keeps its
 // spaces, so that where it begins does not depend on how its text was measured.
-export function leftLabelSvg(label: Label, x: number, top: number, attrs: string): string {
+export function leftLabelSvg(label: Label, x: number, top: number, attrs: string, colorContext: ColorContext = new ColorContext()): string {
   const shared = sharedStyle(label);
-  const open = '<text' + textStyle(attrs, shared);
+  const open = '<text' + textStyle(attrs, shared, colorContext);
   let body = '';
   for (let i = 0; i < label.lines.length; i++) {
     const spans = label.lines[i];
     const cy = top + (i + 0.5) * label.lineHeight;
     if (spans.some(span => span.icon !== undefined)) {
       const width = label.widths[i];
-      body += labelSvg({ ...label, lines: [spans], widths: [width], width, height: label.lineHeight }, x + width / 2, cy, attrs);
+      body += labelSvg({ ...label, lines: [spans], widths: [width], width, height: label.lineHeight }, x + width / 2, cy, attrs, undefined, colorContext);
       continue;
     }
     let text = '';
     for (const span of spans) {
-      const own = spanStyle(span.style & ~shared);
+      const own = spanStyle(span.style & ~shared, colorContext);
       text += own ? `<tspan${own}>${esc(span.text)}</tspan>` : esc(span.text);
     }
     if (text !== '') body += `${open} x="${num(x)}" y="${num(cy + label.size * 0.35)}" text-anchor="start" xml:space="preserve">${text}</text>`;

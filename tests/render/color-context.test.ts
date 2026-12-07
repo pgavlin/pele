@@ -35,7 +35,8 @@ describe('per-compilation color context', () => {
     const a = render(source, {...options, themeValues:theme, concreteValues:true});
     theme.accent = '#abcdef';
     const b = render(source, {...options, themeValues:theme, concreteValues:false});
-    expect(a.svg).toContain('--pele-accent:#123456');
+    expect(a.svg).not.toContain('--pele-');
+    expect(seen[0].themeColor('accent')).toBe('rgba(18,52,86,1)');
     expect(b.svg).toContain('--pele-accent:#abcdef');
     expect([a.width, a.height]).toEqual([b.width, b.height]);
     expect(seen[0]).not.toBe(seen[1]);

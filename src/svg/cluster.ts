@@ -67,8 +67,8 @@ export function struckTitle(
   const fill = mixSrgb(themeColor('surfaceAlt', colorContext), themeColor('background', colorContext), 100 * (1 - 0.5 ** depth), colorContext);
   return (
     `<g class="pele-cluster-title" data-id="${id}">` +
-    labelSvg(label, x, y, ` fill="none" stroke="${fill}" stroke-width="5" stroke-linejoin="round"`, icons) +
-    labelSvg(label, x, y, attrs, icons) +
+    labelSvg(label, x, y, ` fill="none" stroke="${fill}" stroke-width="5" stroke-linejoin="round"`, icons, colorContext) +
+    labelSvg(label, x, y, attrs, icons, colorContext) +
     '</g>'
   );
 }

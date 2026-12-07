@@ -1,3 +1,4 @@
+import { fontWeight, resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
@@ -8,7 +9,7 @@ import { ARROW, casingsSvg, edgeCasing, marker, markerTrim, overFills, type Fill
 import { inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { drawShape } from '../../svg/shapes.js';
-import { resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
+
 import { layoutLabel } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import type { LinkInfo, RenderOptions, Rendered } from '../../types.js';
@@ -218,8 +219,8 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       (rel.descr ? `<title>${escText(rel.descr)}</title>` : '') +
       `<rect x="${num(cx - lw / 2)}" y="${num(top)}" width="${num(lw)}" height="${num(lh)}" rx="3" fill="${themeColor('background', colorContext)}"/>` +
       link(
-        labelSvg(label, cx, top + label.height / 2, style.text) +
-          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="${themeColor('muted', colorContext)}"${style.text}`),
+        labelSvg(label, cx, top + label.height / 2, style.text, undefined, colorContext) +
+          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="${themeColor('muted', colorContext)}"${style.text}`, undefined, colorContext),
         rel.link,
         id,
         links,
@@ -238,16 +239,16 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       let y = group.y + HEAD_TOP;
       const color = inkFill(style, undefined, colorContext) + style.text;
       const muted = inkFill(style, themeColor('muted', colorContext), colorContext) + style.text;
-      let text = leftLabelSvg(group.labels[0], x, y, ` class="pele-cluster-label" font-weight="var(--_hw)"${color}`);
+      let text = leftLabelSvg(group.labels[0], x, y, ` class="pele-cluster-label" font-weight="${fontWeight('heading', colorContext)}"${color}`, colorContext);
       y += group.labels[0].height;
-      text += leftLabelSvg(group.labels[1], x, y, ` class="pele-c4-type" font-size="${small}"${muted}`);
+      text += leftLabelSvg(group.labels[1], x, y, ` class="pele-c4-type" font-size="${small}"${muted}`, colorContext);
       y += group.labels[1].height;
-      text += leftLabelSvg(group.labels[2], x, y, ` class="pele-c4-descr" font-size="${small}"${muted}`);
+      text += leftLabelSvg(group.labels[2], x, y, ` class="pele-c4-descr" font-size="${small}"${muted}`, colorContext);
       clusters +=
         `<g class="pele-cluster pele-c4-${boundary.nodeType ? 'node' : 'boundary'}" data-id="${escText(boundary.alias)}">` +
         `<rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.w)}" height="${num(group.h)}" fill="none" stroke="${themeColor('border', colorContext)}"${
           boundary.nodeType ? '' : ' stroke-dasharray="6 4"'
-        }${rounded(style.shape)}/>` +
+        }${rounded(style.shape, colorContext)}/>` +
         link(text, boundary.link, boundary.alias, links, options) +
         '</g>';
     }
@@ -262,13 +263,13 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       const color = inkFill(style, undefined, colorContext) + style.text;
       const muted = inkFill(style, themeColor('muted', colorContext), colorContext) + style.text;
       let y = dy - node.textH / 2;
-      let text = labelSvg(labels[0], dx, y + labels[0].height / 2, ` class="pele-c4-type" font-size="${small - 1}"${muted}`);
+      let text = labelSvg(labels[0], dx, y + labels[0].height / 2, ` class="pele-c4-type" font-size="${small - 1}"${muted}`, undefined, colorContext);
       y += labels[0].height;
-      text += labelSvg(labels[1], dx, y + labels[1].height / 2, ` class="pele-label" font-weight="var(--_hw)"${color}`);
+      text += labelSvg(labels[1], dx, y + labels[1].height / 2, ` class="pele-label" font-weight="${fontWeight('heading', colorContext)}"${color}`, undefined, colorContext);
       y += labels[1].height;
-      text += labelSvg(labels[2], dx, y + labels[2].height / 2, ` class="pele-c4-techn" font-size="${small}"${muted}`);
+      text += labelSvg(labels[2], dx, y + labels[2].height / 2, ` class="pele-c4-techn" font-size="${small}"${muted}`, undefined, colorContext);
       y += labels[2].height + 4;
-      text += labelSvg(labels[3], dx, y + labels[3].height / 2, ` class="pele-c4-descr" font-size="${small}"${color}`);
+      text += labelSvg(labels[3], dx, y + labels[3].height / 2, ` class="pele-c4-descr" font-size="${small}"${color}`, undefined, colorContext);
       nodesOut +=
         `<g class="pele-node pele-shape-${form} pele-c4-${shape.kind}${external ? ' pele-c4-external' : ''}" data-id="${escText(
           shape.alias
@@ -299,7 +300,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     size,
     options,
     db,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       `<g transform="translate(${num(ox)},${num(oy)})">` +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +

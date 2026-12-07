@@ -495,7 +495,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
               titleX(c, view.label.width, crossings) + pad,
               top + view.titleH / 2,
               ` class="pele-cluster-label"${ink}${style.text}`,
-              icons
+              icons, colorContext
             );
         }
         divide(children[i], left, top + view.titleH, left + c.w, top + c.h);
@@ -522,20 +522,20 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         body =
           `<path d="M-${r},-${b}H${fold}L${r},${corner}V${b}H-${r}Z" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"/>` +
           `<path d="M${fold},-${b}V${corner}H${r}"${ruleAttrs(colorContext)}/>` +
-          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="${themeColor('muted', colorContext)}"`, icons);
+          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="${themeColor('muted', colorContext)}"`, icons, colorContext);
         break;
       }
       default: {
         body = rect(-w / 2, -h / 2, w, h, ` rx="${num(Math.min(CORNER, h / 2))}"${surfaceAttrs(colorContext)}${style.shape}`);
         if (view.kind === K.State) {
-          body += labelSvg(view.label, 0, 0, labelAttrs, icons);
+          body += labelSvg(view.label, 0, 0, labelAttrs, icons, colorContext);
           break;
         }
         let at = PAD_Y - h / 2 + view.label.height;
-        body += `<path d="M${num(-w / 2)},${num(at + 6)}H${num(w / 2)}"${ruleAttrs(colorContext)}${style.line}/>` + labelSvg(view.label, 0, at - view.label.height / 2, labelAttrs, icons);
+        body += `<path d="M${num(-w / 2)},${num(at + 6)}H${num(w / 2)}"${ruleAttrs(colorContext)}${style.line}/>` + labelSvg(view.label, 0, at - view.label.height / 2, labelAttrs, icons, colorContext);
         at += 14;
         for (const line of view.lines) {
-          body += labelSvg(line, 0, at + line.height / 2, ` class="pele-state-description" font-size="${small}"${ink}${style.text}`, icons);
+          body += labelSvg(line, 0, at + line.height / 2, ` class="pele-state-description" font-size="${small}"${ink}${style.text}`, icons, colorContext);
           at += line.height;
         }
       }

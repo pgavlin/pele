@@ -1,3 +1,4 @@
+import { fontWeight, classNames, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
@@ -5,7 +6,7 @@ import { titleLabel } from '../../svg/title.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { drawShape, shapeInset, shapeSize } from '../../svg/shapes.js';
-import { classNames, seriesColor } from '../../svg/theme.js';
+
 import { labelLine, layoutLabel, lineMiddle, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -35,12 +36,12 @@ const BEND = 8;
 const ROW_GAP = 10;
 
 // A label with each line starting at `left`, for an outline, where centered lines would look ragged.
-function leftLabel(label: Label, left: number, cy: number, icons: RenderOptions['icons']): string {
-  if (label.lines.length < 2) return labelSvg(label, left + label.width / 2, cy, ' class="pele-label"', icons);
+function leftLabel(label: Label, left: number, cy: number, icons: RenderOptions['icons'], colorContext: ColorContext = new ColorContext()): string {
+  if (label.lines.length < 2) return labelSvg(label, left + label.width / 2, cy, ' class="pele-label"', icons, colorContext);
   let out = '';
   const top = cy - label.height / 2;
   for (let k = 0; k < label.lines.length; k++) {
-    out += labelSvg(labelLine(label, k), left + label.widths[k] / 2, top + lineMiddle(label, k), ' class="pele-label"', icons);
+    out += labelSvg(labelLine(label, k), left + label.widths[k] / 2, top + lineMiddle(label, k), ' class="pele-label"', icons, colorContext);
   }
   return out;
 }
@@ -282,7 +283,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
         node.nodeId
       )}" transform="translate(${num(cx)},${num(top + h[i] / 2)})">` +
       inner +
-      (down && !shape ? leftLabel(label, shift - label.width / 2, dy[i], icons) : labelSvg(label, shift, dy[i], ' class="pele-label"', icons)) +
+      (down && !shape ? leftLabel(label, shift - label.width / 2, dy[i], icons, colorContext) : labelSvg(label, shift, dy[i], ' class="pele-label"', icons, colorContext)) +
       '</g>';
     if (i > 0) body += group;
     else out += group;
@@ -294,7 +295,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(maxY - minY + titleHeight + 2 * pad);
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g transform="translate(${num(pad - minX + (width - maxX + minX) / 2)},${num(pad + titleHeight - minY)})">${out}</g>`;
 
   return {

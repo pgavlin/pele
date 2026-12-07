@@ -1,3 +1,4 @@
+import { fontWeight, fontMono, roundedAttrs, classNames, resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
@@ -10,7 +11,7 @@ import { inkFill } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { endSide } from '../../svg/shapes.js';
 import { withTitle } from '../../svg/title.js';
-import { FONT_MONO, ROUNDED, classNames, resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { hasMath, layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
@@ -518,8 +519,8 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       if (struck) struckTitles += struckTitle(view.label, titleX + ox, titleY, titleAttrs, id, graph.nodes, i, undefined, colorContext);
       clusters +=
         `<g class="pele-cluster pele-namespace" data-id="${id}">` +
-        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-        (struck ? '' : labelSvg(view.label, titleX + ox, titleY, titleAttrs)) +
+        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+        (struck ? '' : labelSvg(view.label, titleX + ox, titleY, titleAttrs, undefined, colorContext)) +
         '</g>';
       continue;
     }
@@ -533,12 +534,12 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
         `<g class="pele-node pele-note" data-id="${id}"${at}>` +
         `<path d="M${num(-r)},${num(t)}H${num(r - FOLD)}L${num(r)},${num(t + FOLD)}V${num(-t)}H${num(-r)}Z" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
         `<path d="M${num(r - FOLD)},${num(t)}V${num(t + FOLD)}H${num(r)}" fill="none" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
-        labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons) +
+        labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons, colorContext) +
         '</g>';
     } else {
       nodesOut +=
         `<g class="pele-node pele-interface" data-id="${id}"${at}>` +
-        labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons) +
+        labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons, colorContext) +
         '</g>';
     }
   }
@@ -549,7 +550,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     const top = -h / 2;
     const memberSize = Math.round(view.fontSize * 0.875);
     const lineHeight = Math.round(memberSize * 1.5);
-    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape)}/>`;
+    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape, colorContext)}/>`;
     const ink = inkFill(style, undefined, colorContext);
     const first = top + view.titleH;
     const second = first + view.attributesH;
@@ -564,12 +565,12 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
         y += tinyHeight;
       } else {
         const h = Math.max(tinyHeight, annotation.height);
-        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ` fill="${themeColor('muted', colorContext)}"`}`, options.icons);
+        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ` fill="${themeColor('muted', colorContext)}"`}`, options.icons, colorContext);
         y += h;
       }
     }
     const titleSize = view.fontSize === size ? '' : ` font-size="${num(view.fontSize)}"`;
-    body += labelSvg(view.label, 0, (y + first - TITLE_PAD) / 2, ` class="pele-label"${titleSize} font-weight="var(--_hw)"${ink}${style.text}`, options.icons);
+    body += labelSvg(view.label, 0, (y + first - TITLE_PAD) / 2, ` class="pele-label"${titleSize} font-weight="${fontWeight('heading', colorContext)}"${ink}${style.text}`, options.icons, colorContext);
     const lines = (list: Line[], kind: string, from: number): string => {
       let out = '';
       let baseline = from + SECTION_PAD + lineHeight / 2 + memberSize * 0.35;
@@ -586,7 +587,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       return out;
     };
     if (view.attributes.length > 0 || view.methods.length > 0) {
-      body += `<g class="pele-members" font-size="${memberSize}"${ink}${mono(style) ? ` font-family="${FONT_MONO}"` : ''}>${lines(view.attributes, 'attribute', first)}${lines(view.methods, 'method', second)}</g>`;
+      body += `<g class="pele-members" font-size="${memberSize}"${ink}${mono(style) ? ` font-family="${fontMono(colorContext)}"` : ''}>${lines(view.attributes, 'attribute', first)}${lines(view.methods, 'method', second)}</g>`;
     }
     if (cls.tooltip) body = `<title>${escText(cls.tooltip)}</title>` + body;
     if (cls.link) body = linked(body, cls.link, cls.id, links, options, cls.linkTarget && TARGETS.has(cls.linkTarget) ? ` target="${cls.linkTarget}"` : '');
@@ -650,7 +651,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
   let cardsOut = '';
   for (const item of cards) {
     cardsOut += item.math
-      ? labelSvg(item.math, item.x + ox, item.y + oy, ' class="pele-cardinality"', options.icons)
+      ? labelSvg(item.math, item.x + ox, item.y + oy, ' class="pele-cardinality"', options.icons, colorContext)
       : `<text class="pele-cardinality" x="${num(item.x + ox)}" y="${num(item.y + oy + tiny * 0.35)}" text-anchor="middle">${esc(item.text)}</text>`;
   }
 

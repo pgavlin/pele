@@ -1,10 +1,11 @@
+import { fontWeight, roundedAttrs } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num, sharedStyle, spanStyle, textStyle } from '../../svg/builder.js';
 import { marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -45,7 +46,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 // Writes a label with its lines starting at x and its first baseline at y.
-function startLabel(label: Label, x: number, y: number, attrs: string): string {
+function startLabel(label: Label, x: number, y: number, attrs: string, colorContext: ColorContext = new ColorContext()): string {
   const shared = sharedStyle(label);
   let body = '';
   let baseline = y;
@@ -53,13 +54,13 @@ function startLabel(label: Label, x: number, y: number, attrs: string): string {
     let first = true;
     for (const span of line) {
       if (span.icon !== undefined) continue;
-      const style = spanStyle(span.style & ~shared);
+      const style = spanStyle(span.style & ~shared, colorContext);
       body += `<tspan${first ? ` x="${num(x)}" y="${num(baseline)}"` : ''}${style}>${esc(span.text)}</tspan>`;
       first = false;
     }
     baseline += label.lineHeight;
   }
-  return body === '' ? '' : `<text${textStyle(attrs, shared)} xml:space="preserve">${body}</text>`;
+  return body === '' ? '' : `<text${textStyle(attrs, shared, colorContext)} xml:space="preserve">${body}</text>`;
 }
 
 function dimension(config: Config, given: number | undefined, key: string, fallback: number): number {
@@ -95,11 +96,11 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
   };
   const centered = (label: Label, cx: number, cy: number, attrs: string): string => {
     grow(cx - label.width / 2, cy - label.height / 2, cx + label.width / 2, cy + label.height / 2);
-    return labelSvg(label, cx, cy, attrs, options.icons);
+    return labelSvg(label, cx, cy, attrs, options.icons, colorContext);
   };
   const starting = (label: Label, x: number, y: number, attrs: string): string => {
     grow(x, y - label.size, x + label.width, y - label.size + label.height + 4);
-    return startLabel(label, x, y, attrs);
+    return startLabel(label, x, y, attrs, colorContext);
   };
   const text = (raw: string, fontSize: number, maxWidth = tight ? Math.max(64, Math.min(120, plotW / 2)) : 4000, style = 0): Label => layoutLabel(raw, false, measurer, fontSize, maxWidth, style);
   const projectX = (value: number): number => (value / 100) * plotW;
@@ -132,10 +133,10 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
   frame += `<path class="pele-wardley-axis" d="M0,0V${num(plotH)}H${num(plotW)}" stroke="${lineColor(colorContext)}"/>`;
   const xTitle = text(model.axes.xLabel ?? 'Evolution', small);
   const yTitle = text(model.axes.yLabel ?? 'Visibility', small);
-  const axisAttrs = ` class="pele-wardley-axis-label" font-size="${small}" font-weight="var(--_hw)"`;
+  const axisAttrs = ` class="pele-wardley-axis-label" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`;
   const axisLabels =
     centered(xTitle, plotW / 2, stageBottom + 6 + xTitle.height / 2, axisAttrs) +
-    labelSvg(yTitle, -16, plotH / 2, `${axisAttrs} transform="rotate(-90 -16 ${num(plotH / 2)})"`);
+    labelSvg(yTitle, -16, plotH / 2, `${axisAttrs} transform="rotate(-90 -16 ${num(plotH / 2)})"`, undefined, colorContext);
   grow(-16 - yTitle.height / 2, 0, 0, 0);
   const legendTop = stageBottom + 6 + xTitle.height + 10;
 
@@ -168,7 +169,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       `<g class="pele-wardley-pipeline" data-id="${escText(pipeline.nodeId)}">` +
       `<rect x="${num(left - PIPELINE_PAD)}" y="${num(top)}" width="${num(right - left + 2 * PIPELINE_PAD)}" height="${num(
         4 * R
-      )}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
+      )}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
       (parts.length > 1 ? `<path d="M${num(left)},${num(y)}H${num(right)}" stroke="${lineColor(colorContext)}" stroke-dasharray="4 4"/>` : '') +
       '</g>';
   }
@@ -306,7 +307,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     let caption: string;
     if (anchor) {
       const label = anchorLabels.get(node) ?? text(node.label, small, tight ? Math.max(64, plotW / 2) : 4000, colorContext.weightStyle('heading'));
-      caption = centered(label, x + (ox ?? 0), y + (oy ?? -3), ` class="pele-label" font-size="${small}" font-weight="var(--_hw)"`);
+      caption = centered(label, x + (ox ?? 0), y + (oy ?? -3), ` class="pele-label" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`);
     } else {
       const label = text(node.label, small);
       const attrs = ` class="pele-label" font-size="${small}"`;
@@ -339,7 +340,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       const y = projectY(coordinate.y);
       const r = Math.max(10, label.width / 2 + 4);
       grow(x - r, y - r, x + r, y + r);
-      marks += `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>` + labelSvg(label, x, y, ` font-size="${tiny}" font-weight="var(--_hw)"`);
+      marks += `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>` + labelSvg(label, x, y, ` font-size="${tiny}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext);
     }
     annotations += `<g class="pele-wardley-annotation" data-id="${escText(String(annotation.number))}">${marks}</g>`;
   }
@@ -362,18 +363,18 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     let rows = '';
     let y = by + 7;
     for (const line of lines) {
-      rows += startLabel(line, bx + 10, y + line.lineHeight / 2 + small * 0.35, ` font-size="${small}"`);
+      rows += startLabel(line, bx + 10, y + line.lineHeight / 2 + small * 0.35, ` font-size="${small}"`, colorContext);
       y += line.height;
     }
     annotations +=
       `<g class="pele-wardley-annotations"><rect x="${num(bx)}" y="${num(by)}" width="${num(width)}" height="${num(
         height
-      )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>${rows}</g>`;
+      )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>${rows}</g>`;
   }
 
   let notes = '';
   for (const note of model.notes) {
-    notes += starting(text(note.text, small, Math.min(360, plotW * 0.6), colorContext.weightStyle('heading')), projectX(note.x), projectY(note.y), ` class="pele-wardley-note" font-size="${small}" font-weight="var(--_hw)"`);
+    notes += starting(text(note.text, small, Math.min(360, plotW * 0.6), colorContext.weightStyle('heading')), projectX(note.x), projectY(note.y), ` class="pele-wardley-note" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`);
   }
 
   // Accelerators point right, deaccelerators left.
@@ -391,7 +392,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     forces +=
       `<g class="pele-wardley-${forward ? 'accelerator' : 'deaccelerator'}" data-id="${escText(name)}">` +
       `<path d="${d}" fill="${themeColor('surface', colorContext)}" stroke="${lineColor(colorContext)}"/>` +
-      centered(text(name, tiny + 1, 160, colorContext.weightStyle('heading')), x + FORCE_WIDTH / 2, y + half + 8 + 12, ` font-size="${tiny + 1}" font-weight="var(--_hw)"`) +
+      centered(text(name, tiny + 1, 160, colorContext.weightStyle('heading')), x + FORCE_WIDTH / 2, y + half + 8 + 12, ` font-size="${tiny + 1}" font-weight="${fontWeight('heading', colorContext)}"`) +
       '</g>';
   };
   for (const a of model.accelerators) force(a.name, a.x, a.y, true);
@@ -406,7 +407,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
   const totalWidth = Math.ceil(right - left + 2 * pad);
   const totalHeight = Math.ceil(maxY - minY + titleHeight + 2 * pad);
   const content =
-    labelSvg(title, tx + plotW / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, tx + plotW / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g transform="translate(${num(tx)},${num(ty)})">` +
     `<g class="pele-wardley-frame" fill="none">${frame}</g>` +
     stageLabels +

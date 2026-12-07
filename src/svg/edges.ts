@@ -503,7 +503,7 @@ export function edgeLabelSvg(id: string, label: Label, x: number, y: number, att
   return (
     `<g class="pele-edge-label" data-id="${escText(id)}">` +
     `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" rx="3" fill="${themeColor('background', colorContext)}"/>` +
-    labelSvg(label, x, y, attrs, icons) +
+    labelSvg(label, x, y, attrs, icons, colorContext) +
     '</g>'
   );
 }

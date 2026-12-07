@@ -41,7 +41,7 @@ export function svgDocument(
   }
   const fit = options.responsive === false ? '' : 'max-width:100%;height:auto;';
   const used = new Set<string>();
-  for (const [, name] of content.matchAll(RE_USED)) {
+  for (const [, name] of colorContext.concreteValues ? [] : content.matchAll(RE_USED)) {
     used.add(name);
     if (used.size === 4) break;
   }
@@ -50,7 +50,7 @@ export function svgDocument(
     if (used.has(alias)) weights += `;--_${alias}:var(--pele-${name}-weight,bold)`;
   }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${rootStyle(colorContext)}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono))}${paletteStyle(colorContext)}${esc(colorContext.hostStyle())}" fill="${themeColor('foreground', colorContext)}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${rootStyle(colorContext)}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono, colorContext))}${paletteStyle(colorContext)}${esc(colorContext.hostStyle())}" fill="${themeColor('foreground', colorContext)}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
     head +
     content +
     '</svg>'

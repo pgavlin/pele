@@ -1,10 +1,11 @@
+import { fontWeight, roundedAttrs, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED, seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -169,10 +170,10 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
 
   const drawBlock = (b: Block): string => {
     let y = b.cy - b.h / 2;
-    let out = labelSvg(b.title, b.cx, y + b.title.height / 2, ' class="pele-label" font-weight="var(--_hw)"');
+    let out = labelSvg(b.title, b.cx, y + b.title.height / 2, ` class="pele-label" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext);
     y += b.title.height;
     for (const s of b.subtitles) {
-      out += labelSvg(s, b.cx, y + s.height / 2, ` class="pele-cynefin-subtitle" font-size="${small}" font-style="italic" fill="${themeColor('muted', colorContext)}"`);
+      out += labelSvg(s, b.cx, y + s.height / 2, ` class="pele-cynefin-subtitle" font-size="${small}" font-style="italic" fill="${themeColor('muted', colorContext)}"`, undefined, colorContext);
       y += s.height;
     }
     y += HEAD_GAP - ITEM_GAP;
@@ -182,8 +183,8 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
         `<g class="pele-node${item.overflow ? ' pele-cynefin-overflow' : ''}"${item.overflow ? '' : ` data-id="${escText(item.text)}"`}>` +
         `<rect x="${num(b.cx - item.w / 2)}" y="${num(y)}" width="${num(item.w)}" height="${num(
           item.h
-        )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${item.overflow ? ' stroke-dasharray="3 2"' : ''}${ROUNDED}/>` +
-        labelSvg(item.label, b.cx, y + item.h / 2, ` class="pele-label" font-size="${itemSize}"${item.overflow ? ` fill="${themeColor('muted', colorContext)}"` : ''}`, icons) +
+        )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${item.overflow ? ' stroke-dasharray="3 2"' : ''}${roundedAttrs(colorContext)}/>` +
+        labelSvg(item.label, b.cx, y + item.h / 2, ` class="pele-label" font-size="${itemSize}"${item.overflow ? ` fill="${themeColor('muted', colorContext)}"` : ''}`, icons, colorContext) +
         '</g>';
       y += item.h;
     }
@@ -272,7 +273,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
       const away = (Math.abs(nx) * label.width) / 2 + (Math.abs(ny) * label.height) / 2 + 6;
       const half = label.width / 2 + 4;
       const tx = Math.min(Math.max(lx + nx * away, x0 + half), Math.max(right - half, x0 + half));
-      text = labelSvg(label, tx, ly + ny * away, ` class="pele-edge-label" font-size="${small}"`, icons);
+      text = labelSvg(label, tx, ly + ny * away, ` class="pele-edge-label" font-size="${small}"`, icons, colorContext);
     }
     edges +=
       `<g class="pele-edge" data-id="${transition.from}-${transition.to}">` +
@@ -285,7 +286,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
   const totalWidth = Math.ceil(Math.max(width, title.width) + 2 * pad);
   const totalHeight = Math.ceil(height + titleHeight + 2 * pad);
   const content =
-    labelSvg(title, x0 + width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, x0 + width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g class="pele-cynefin-regions">${fills}</g>` +
     boundaries +
     ellipse +

@@ -7,24 +7,34 @@ import { RE_INVALID_XML, esc } from './builder.js';
 // --pele-* tokens keep their fallbacks. The text color is set as well: an icon is drawn in
 // currentColor, which would otherwise be whatever color the page gives the diagram's container.
 export function rootStyle(colorContext: ColorContext = new ColorContext()) {
-  return colorContext.memo('svg/theme.ts:ROOT_STYLE', () => (colorVariables(colorContext) + ';color:' + themeColor('foreground', colorContext)));
+  return colorContext.memo('svg/theme.ts:ROOT_STYLE', () => ((colorContext.concreteValues ? '' : colorVariables(colorContext) + ';') + 'color:' + themeColor('foreground', colorContext)));
 }
 
-export const FONT_MONO = 'var(--_fm)';
+export function fontMono(colorContext: ColorContext = new ColorContext()): string {
+  return colorContext.concreteValues ? esc(families(colorContext.fontFamilyMono,'monospace')) : 'var(--_fm)';
+}
+
+export function fontWeight(role: 'title' | 'heading' | 'bold', colorContext: ColorContext = new ColorContext()): string {
+  return colorContext.concreteValues ? colorContext.themeValues?.[role === 'title' ? 'titleWeight' : role === 'heading' ? 'headingWeight' : 'boldWeight'] ?? 'bold'
+    : `var(--_${role === 'title' ? 'tw' : role === 'heading' ? 'hw' : 'w'})`;
+}
 export const RADIUS = 'var(--pele-radius,4px)';
 
 // Use CSS for rx variables to support older browsers. Put the default first so
 // diagram styles can override it.
-export const ROUNDED = ' style="rx:var(--_r)"';
+export function roundedAttrs(colorContext: ColorContext = new ColorContext()): string {
+  return colorContext.concreteValues ? ` rx="${colorContext.themeValues?.radius ?? 4}"` : ' style="rx:var(--_r)"';
+}
 
 const RE_FILL = /[";]fill:/;
 
 // Expects a shape style from resolveStyle().
 export const setsFill = (shape: string): boolean => RE_FILL.test(shape);
 
-export function rounded(attrs: string): string {
+export function rounded(attrs: string, colorContext: ColorContext = new ColorContext()): string {
+  if (colorContext.concreteValues) return attrs + roundedAttrs(colorContext);
   const at = attrs.indexOf(' style="');
-  return at < 0 ? attrs + ROUNDED : `${attrs.slice(0, at + 8)}rx:var(--_r);${attrs.slice(at + 8)}`;
+  return at < 0 ? attrs + roundedAttrs(colorContext) : `${attrs.slice(0, at + 8)}rx:var(--_r);${attrs.slice(at + 8)}`;
 }
 // The color of what a diagram marks as critical. It is not one of the series colors, as a theme
 // may put those in any order.
@@ -42,12 +52,30 @@ function families(list: string | undefined, generic: string): string {
 
 // The fonts the labels were measured in are the ones they are drawn in, unless the page names
 // others. The rest of what text inherits is pinned, as none of it was measured.
-export function fontStyle(size: number, family: string | undefined, mono: string | undefined): string {
+export function fontStyle(size: number, family: string | undefined, mono: string | undefined, colorContext: ColorContext = new ColorContext()): string {
+  if (colorContext.concreteValues) return (
+    `;font:${size}px sans-serif;letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;` +
+    `font-family:${families(family,'sans-serif')}`
+  );
   return (
     `;--_fm:var(--pele-font-mono,${families(mono, 'monospace')});font:${size}px sans-serif;` +
     'letter-spacing:normal;word-spacing:normal;text-transform:none;direction:ltr;' +
     `font-family:var(--pele-font,${families(family, 'sans-serif')})`
   );
+}
+
+function inputValue(value: string, colorContext: ColorContext): string {
+  const theme = colorContext.themeValues;
+  return colorContext.resolveValue(value,new Map([
+    ['--pele-font',undefined], ['--pele-font-mono',undefined],
+    ['--_fm',families(colorContext.fontFamilyMono,'monospace')],
+    ['--pele-radius',theme?.radius === undefined ? undefined : `${theme.radius}px`],
+    ['--_r',`${theme?.radius ?? 4}px`],
+    ...(['title','heading','bold'] as const).flatMap(role => [
+      ['--pele-' + role + '-weight',theme?.[role === 'title' ? 'titleWeight' : role === 'heading' ? 'headingWeight' : 'boldWeight']],
+      ['--_' + (role === 'title' ? 'tw' : role === 'heading' ? 'hw' : 'w'),fontWeight(role,colorContext)],
+    ] as [string,string | undefined][]),
+  ]));
 }
 
 const SHAPE_PROPS = new Set([
@@ -123,6 +151,8 @@ export function resolveStyle(declarations: string[], colorContext: ColorContext 
       const value = shape.get(prop);
       if (value !== undefined) shape.set(prop,inputColor(value,colorContext));
     }
+    for (const [prop,value] of text) if (prop !== 'fill') text.set(prop,inputValue(value,colorContext));
+    for (const [prop,value] of shape) if (prop !== 'fill' && prop !== 'stroke') shape.set(prop,inputValue(value,colorContext));
     const textColor = text.get('fill');
     if (textColor !== undefined) text.set('fill',inputColor(textColor,colorContext));
   }

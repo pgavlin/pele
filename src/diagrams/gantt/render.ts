@@ -1,9 +1,10 @@
+import { fontWeight, criticalColor, roundedAttrs, resolveStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { criticalColor, ROUNDED, resolveStyle } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { LinkInfo, RenderOptions, Rendered } from '../../types.js';
@@ -130,7 +131,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
   if (!hasPlot) {
     const width = Math.ceil(Math.max(title.width, 1) + 2 * pad);
     const height = Math.ceil(Math.max(title.height, 1) + 2 * pad);
-    const content = labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"');
+    const content = labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext);
     return { svg: svgDocument('gantt', width, height, size, options, model, content, colorContext), width, height, links: [] };
   }
 
@@ -241,7 +242,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
     vertEnds[line] = cx + label.width / 2;
     extent = Math.max(extent, vertEnds[line]);
     vertLines += `<path class="pele-vert" data-id="${escText(task.id)}" d="M${num(vx)},${num(plotTop - gridLead)}V${num(plotBottom)}"/>`;
-    vertLabels += labelSvg(label, cx, vertTop + line * vertLine + vertLine / 2, ` class="pele-vert-label" data-id="${escText(task.id)}"`);
+    vertLabels += labelSvg(label, cx, vertTop + line * vertLine + vertLine / 2, ` class="pele-vert-label" data-id="${escText(task.id)}"`, undefined, colorContext);
   }
 
   const width = Math.ceil(Math.max(extent, pad + title.width) + pad);
@@ -263,7 +264,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
       }"/>`;
     }
     const label = sectionLabels.get(section)!;
-    sectionOut += labelSvg(label, pad + 8 + label.width / 2, y + h / 2, ` class="pele-section-label" data-id="${escText(section)}"`, options.icons);
+    sectionOut += labelSvg(label, pad + 8 + label.width / 2, y + h / 2, ` class="pele-section-label" data-id="${escText(section)}"`, options.icons, colorContext);
     row = end;
   }
 
@@ -326,13 +327,13 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
         const r = barHeight / 2;
         shape = `<path d="M${num(cx)},${num(cy - r)}L${num(cx + r)},${num(cy)}L${num(cx)},${num(cy + r)}L${num(cx - r)},${num(cy)}Z" ${paint} ${stroke} stroke-linejoin="round"/>`;
       } else {
-        shape = `<rect x="${num(bar.x0)}" y="${num(cy - barHeight / 2)}" width="${num(bar.x1 - bar.x0)}" height="${num(barHeight)}" ${paint} ${stroke}${ROUNDED}/>`;
+        shape = `<rect x="${num(bar.x0)}" y="${num(cy - barHeight / 2)}" width="${num(bar.x1 - bar.x0)}" height="${num(barHeight)}" ${paint} ${stroke}${roundedAttrs(colorContext)}/>`;
       }
       if (bar.inside) textFill = state === '' ? ` fill="${themeColor('background', colorContext)}"` : '';
       else if (state === 'done') textFill = ` fill="${themeColor('muted', colorContext)}"`;
     }
 
-    let body = shape + labelSvg(bar.label, bar.labelX, cy, ` class="pele-label"${textFill}`);
+    let body = shape + labelSvg(bar.label, bar.labelX, cy, ` class="pele-label"${textFill}`, undefined, colorContext);
     const url = model.links.get(task.id);
     if (url !== undefined) body = linked(body, url, task.id, links, options);
     tasksOut += `<g class="${classes}" data-id="${escText(task.id)}">${body}</g>`;
@@ -351,7 +352,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
 
   const axisLine = `M${num(left)},${num(plotBottom)}H${num(right)}` + (topAxis ? `M${num(left)},${num(plotTop - gridLead)}H${num(right)}` : '');
   const content =
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     (bands ? `<g class="pele-sections">${bands}</g>` : '') +
     (excluded ? `<g class="pele-excluded" fill="${themeColor('surfaceAlt', colorContext)}">${excluded}</g>` : '') +
     `<g class="pele-grid" fill="none"><path d="${grid}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="1 3"/><path d="${axisLine}" stroke="${themeColor('border', colorContext)}"/></g>` +

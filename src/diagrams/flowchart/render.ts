@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type CompoundResult, type Dir } from '../../layout/compound.js';
@@ -10,7 +11,7 @@ import { casingsSvg, edgeCasing, edgeLabelSvg, loopPath, marker, markerTrim, ove
 import { inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { drawShape, endSide, insetRoute, shapeFilled, shapeHasLabel, shapeSize, shapeSpan } from '../../svg/shapes.js';
-import { classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import { decodeEntities } from '../../text/entities.js';
@@ -239,8 +240,8 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
       if (struck) struckTitles += struckTitle(view.label, titleX, titleY, titleAttrs, id, cnodes, i, icons, colorContext);
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape)}/>` +
-        (struck ? '' : labelSvg(view.label, titleX, titleY, titleAttrs, icons)) +
+        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape, colorContext)}/>` +
+        (struck ? '' : labelSvg(view.label, titleX, titleY, titleAttrs, icons, colorContext)) +
         '</g>';
       continue;
     }
@@ -284,7 +285,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
       if (shapeFilled(view.shape, colorContext)) ink = inkFill(view.style, undefined, colorContext);
     }
 
-    let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons);
+    let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons, colorContext);
     const internal = / internal-link(?: |$)/.test(classes + ' ');
     if (internal && node.label && options.links !== false) {
       // The label is a note name, but it still ends up in an href, so it gets the same check as a URL.
@@ -364,7 +365,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     size,
     options,
     db,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +

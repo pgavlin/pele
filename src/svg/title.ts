@@ -1,3 +1,4 @@
+import { fontWeight } from './theme.js';
 import { ColorContext } from './color-context.js';
 import { layoutLabel, type Label } from '../text/label.js';
 import { withoutMath } from '../text/math.js';
@@ -34,7 +35,7 @@ export function withTitle(
     width: full,
     height: Math.ceil(height + shift),
     content:
-      labelSvg(label, full / 2, pad + label.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+      labelSvg(label, full / 2, pad + label.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       `<g transform="translate(${num((full - width) / 2)},${num(shift)})">${content}</g>`,
   };
 }

@@ -1,10 +1,11 @@
+import { fontWeight, fontMono, roundedAttrs, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
-import { FONT_MONO, ROUNDED, seriesColor } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { breakLabel, leftLabelSvg, literalLabel } from '../common/literal-label.js';
 import { layoutLabel, type Label } from '../../text/label.js';
@@ -141,8 +142,8 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     band.h += 2 * LANE_PAD;
     lanes +=
       `<g class="pele-cluster pele-em-lane" data-id="${escText(band.lane.label)}">` +
-      `<rect x="${num(left)}" y="${num(y)}" width="${num(laneWidth)}" height="${num(band.h)}" fill="${themeColor('surface', colorContext)}"${ROUNDED}/>` +
-      labelSvg(band.label, left + LANE_PAD + band.label.width / 2, y + band.h / 2, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="${themeColor('muted', colorContext)}"`) +
+      `<rect x="${num(left)}" y="${num(y)}" width="${num(laneWidth)}" height="${num(band.h)}" fill="${themeColor('surface', colorContext)}"${roundedAttrs(colorContext)}/>` +
+      labelSvg(band.label, left + LANE_PAD + band.label.width / 2, y + band.h / 2, ` class="pele-cluster-label" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}" fill="${themeColor('muted', colorContext)}"`, undefined, colorContext) +
       '</g>';
     y += band.h + LANE_GAP;
   }
@@ -157,17 +158,17 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     const frame = `x="${num(item.x)}" y="${num(item.y)}" width="${num(item.w)}" height="${num(item.h)}"`;
     const shape =
       series === undefined
-        ? `<rect ${frame} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>`
-        : `<rect ${frame} fill="${themeColor('background', colorContext)}"${ROUNDED}/><rect ${frame} fill="${seriesColor(series, colorContext)}" fill-opacity="0.22" stroke="${seriesColor(series, colorContext)}"${ROUNDED}/>`;
+        ? `<rect ${frame} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>`
+        : `<rect ${frame} fill="${themeColor('background', colorContext)}"${roundedAttrs(colorContext)}/><rect ${frame} fill="${seriesColor(series, colorContext)}" fill-opacity="0.22" stroke="${seriesColor(series, colorContext)}"${roundedAttrs(colorContext)}/>`;
     const nameY = item.y + BOX_PAD_Y + item.name.height / 2;
     const text =
-      labelSvg(item.name, item.x + item.w / 2, nameY, ` class="pele-label" font-size="${nameSize}" font-weight="var(--_hw)"`) +
+      labelSvg(item.name, item.x + item.w / 2, nameY, ` class="pele-label" font-size="${nameSize}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext) +
       lines(
         item.data,
         item.x + BOX_PAD_X,
         item.y + BOX_PAD_Y + item.name.height + 6 + monoStep / 2 + mono * 0.35,
         monoStep,
-        ` class="pele-em-data" font-family="${FONT_MONO}" font-size="${mono}"`
+        ` class="pele-em-data" font-family="${fontMono(colorContext)}" font-size="${mono}"`
       );
     nodes += `<g class="pele-node pele-em-${item.box.kind}${item.box.reset ? ' pele-em-reset' : ''}" data-id="${escText(item.box.id)}">${shape}${text}</g>`;
   }
@@ -221,8 +222,8 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
     const cy = bottom + (cards === '' && bands.size === 0 ? 0 : CARD_GAP);
     cards +=
       `<g class="pele-em-${kind}" data-id="${escText(frame)}">` +
-      `<rect x="${num(left)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-      labelSvg(head, left + BOX_PAD_X + head.width / 2, cy + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
+      `<rect x="${num(left)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+      labelSvg(head, left + BOX_PAD_X + head.width / 2, cy + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext) +
       lines(rows, left + BOX_PAD_X, cy + BOX_PAD_Y + head.height + smallStep / 2 + small * 0.35, smallStep, ` font-size="${small}"`) +
       '</g>';
     bottom = cy + h;
@@ -240,7 +241,7 @@ function draw(model: EventModelingModel, _config: Config, options: RenderOptions
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(bottom + pad);
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + lanes + edges + nodes + cards;
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + lanes + edges + nodes + cards;
 
   return {
     svg: svgDocument('eventmodeling', totalWidth, totalHeight, size, options, model, content, colorContext),
@@ -310,12 +311,12 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
     const cy = y + headH;
     const frame = `x="${num(pad)}" y="${num(cy)}" width="${num(w)}" height="${num(h)}"`;
     nodes += `<g class="pele-cluster pele-em-lane" data-id="${escText(box.lane.label)}">` +
-      leftLabelSvg(lane, pad + BOX_PAD_X, y, ` class="pele-cluster-label" font-size="${small}" font-weight="var(--_hw)" fill="${themeColor('muted', colorContext)}"`) +
-      `<g class="pele-node pele-em-${box.kind}${box.reset ? ' pele-em-reset' : ''}" data-id="${escText(box.id)}"><rect ${frame} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-      (series === undefined ? '' : `<rect ${frame} fill="${seriesColor(series, colorContext)}" fill-opacity="0.22" stroke="${seriesColor(series, colorContext)}"${ROUNDED}/>`) +
-      labelSvg(name, pad + BOX_PAD_X + name.width / 2, cy + BOX_PAD_Y + name.height / 2, ` class="pele-label" font-size="${small}" font-weight="var(--_hw)"`) +
+      leftLabelSvg(lane, pad + BOX_PAD_X, y, ` class="pele-cluster-label" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}" fill="${themeColor('muted', colorContext)}"`, colorContext) +
+      `<g class="pele-node pele-em-${box.kind}${box.reset ? ' pele-em-reset' : ''}" data-id="${escText(box.id)}"><rect ${frame} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+      (series === undefined ? '' : `<rect ${frame} fill="${seriesColor(series, colorContext)}" fill-opacity="0.22" stroke="${seriesColor(series, colorContext)}"${roundedAttrs(colorContext)}/>`) +
+      labelSvg(name, pad + BOX_PAD_X + name.width / 2, cy + BOX_PAD_Y + name.height / 2, ` class="pele-label" font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext) +
       `<text class="pele-em-frame" x="${num(pad + w - BOX_PAD_X)}" y="${num(cy + BOX_PAD_Y + small)}" text-anchor="end" font-size="${mono}" fill="${themeColor('muted', colorContext)}">${esc(box.id)}</text>` +
-      (data ? lines(data.lines.map(line => line.map(span => span.text).join('')), pad + BOX_PAD_X, cy + BOX_PAD_Y + name.height + 6 + data.lineHeight / 2 + mono * 0.35, data.lineHeight, ` class="pele-em-data" font-family="${FONT_MONO}" font-size="${mono}"`) : '') + '</g></g>';
+      (data ? lines(data.lines.map(line => line.map(span => span.text).join('')), pad + BOX_PAD_X, cy + BOX_PAD_Y + name.height + 6 + data.lineHeight / 2 + mono * 0.35, data.lineHeight, ` class="pele-em-data" font-family="${fontMono(colorContext)}" font-size="${mono}"`) : '') + '</g></g>';
     placed.set(box, { y: cy, h, w, index, lane: lane.width });
     width = Math.max(width, w + gutter);
     bottom = cy + h;
@@ -349,8 +350,8 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
     const body = text(raw, small);
     const w = Math.max(cardWidth, head.width + 2 * BOX_PAD_X, body.width + 2 * BOX_PAD_X);
     const h = 2 * BOX_PAD_Y + head.height + body.height;
-    cards += `<g class="pele-em-${kind}" data-id="${escText(frame)}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-      labelSvg(head, pad + BOX_PAD_X + head.width / 2, y + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
+    cards += `<g class="pele-em-${kind}" data-id="${escText(frame)}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+      labelSvg(head, pad + BOX_PAD_X + head.width / 2, y + BOX_PAD_Y + head.height / 2, ` font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext) +
       lines(body.lines.map(line => line.map(span => span.text).join('')), pad + BOX_PAD_X, y + BOX_PAD_Y + head.height + body.lineHeight / 2 + small * 0.35, body.lineHeight, ` font-size="${small}"`) + '</g>';
     bottom = y + h;
     y = bottom + CARD_GAP;
@@ -364,6 +365,6 @@ function verticalEventModel(model: EventModelingModel, options: RenderOptions, c
     card('specification', 'Given / When / Then', spec.frame, rows.join('\n'));
   }
   const totalWidth = Math.ceil(width + 2 * pad), height = Math.ceil(bottom + pad);
-  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + edges + nodes + cards;
+  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + edges + nodes + cards;
   return { svg: svgDocument('eventmodeling', totalWidth, height, size, options, model, content, colorContext), width: totalWidth, height, links: [] };
 }

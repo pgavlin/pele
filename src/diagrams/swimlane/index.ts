@@ -48,7 +48,7 @@ function drawLane(c: CNode, label: Label, style: ResolvedStyle, classes: string,
   const sideways = dir === 'LR' || dir === 'RL';
   const cx = sideways ? left + c.padTop / 2 : c.x;
   const cy = sideways ? c.y : top + c.padTop / 2;
-  const text = labelSvg(label, cx, cy, ` class="pele-cluster-label"${inkFill(style, themeColor('muted', colorContext), colorContext)}${style.text}`, icons);
+  const text = labelSvg(label, cx, cy, ` class="pele-cluster-label"${inkFill(style, themeColor('muted', colorContext), colorContext)}${style.text}`, icons, colorContext);
   return (
     `<g class="pele-cluster pele-lane${classes}" data-id="${id}">` +
     `<rect x="${num(left)}" y="${num(top)}" width="${num(c.w)}" height="${num(c.h)}" fill="none" stroke="${themeColor('border', colorContext)}"/>` +

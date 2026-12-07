@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
@@ -8,7 +9,7 @@ import { markCrossings, type Crossings } from '../../svg/cluster.js';
 import { casing, casingsSvg, edgeInk, edgeLabelSvg, fillUnder, hollowOn, marker, markerTrim, routePath, type EdgePath, type Fill } from '../../svg/edges.js';
 import { inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
-import { classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
+
 import { labelLine, layoutLabel, lineMiddle, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -187,7 +188,7 @@ function figure(view: View, icons: IconResolver | undefined, colorContext: Color
     head = -14;
     radius = 12;
     out =
-      `<rect x="-22" y="-26" width="44" height="44"${rounded(shapeAttrs(colorContext) + shape)}/>` +
+      `<rect x="-22" y="-26" width="44" height="44"${rounded(shapeAttrs(colorContext) + shape, colorContext)}/>` +
       `<svg class="pele-icon" data-icon="${escText(node.icon ?? '')}" x="-14" y="-18" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${
         icons?.(node.icon ?? '') ?? ''
       }</svg>`;
@@ -372,11 +373,11 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
         body =
           `<rect class="pele-boundary-tab" x="${num(x)}" y="${num(y)}" width="${num(tabW)}" height="${num(tabH)}"${box}/>` +
           `<rect x="${num(x)}" y="${num(y + tabH)}" width="${num(c.w)}" height="${num(c.h - tabH)}"${box}/>` +
-          labelSvg(view.label, x + tabW / 2, y + tabH / 2, titleAttrs, icons);
+          labelSvg(view.label, x + tabW / 2, y + tabH / 2, titleAttrs, icons, colorContext);
       } else {
         body =
-          `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}"${rounded(box)}/>` +
-          labelSvg(view.label, titleX(c, view.label.width, crossings), y + 8 + view.label.height / 2, titleAttrs, icons);
+          `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}"${rounded(box, colorContext)}/>` +
+          labelSvg(view.label, titleX(c, view.label.width, crossings), y + 8 + view.label.height / 2, titleAttrs, icons, colorContext);
       }
       clusters += `<g class="pele-cluster pele-boundary${classes}" data-id="${id}">${body}</g>`;
       continue;
@@ -390,8 +391,8 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const stereotypeY = top + FIGURE_H + FIGURE_GAP + view.stereotype.height / 2;
       body =
         `<g class="pele-actor-figure" transform="translate(0,${num(top + FIGURE_H / 2)})">${figure(view, icons, colorContext)}</g>` +
-        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="${themeColor('muted', colorContext)}"`, icons) +
-        labelSvg(view.label, 0, h / 2 - view.label.height / 2, ` class="pele-label"${textAttrs}`, icons);
+        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="${themeColor('muted', colorContext)}"`, icons, colorContext) +
+        labelSvg(view.label, 0, h / 2 - view.label.height / 2, ` class="pele-label"${textAttrs}`, icons, colorContext);
     } else if (view.kind === Kind.Json) {
       kind = 'pele-json';
       const x0 = -w / 2;
@@ -402,14 +403,14 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       for (const [key, value] of view.rows) {
         const rowH = Math.max(key.height, value.height, Math.round(small * 1.5)) + ROW_PAD;
         cells +=
-          labelSvg(key, x0 + CELL_PAD + key.width / 2, y + rowH / 2, ` class="pele-json-key"${muted}`, icons) +
-          leftLabel(value, x0 + view.keyW + CELL_PAD, y + rowH / 2, ` class="pele-json-value"${color}${textAttrs}`, icons);
+          labelSvg(key, x0 + CELL_PAD + key.width / 2, y + rowH / 2, ` class="pele-json-key"${muted}`, icons, colorContext) +
+          leftLabel(value, x0 + view.keyW + CELL_PAD, y + rowH / 2, ` class="pele-json-value"${color}${textAttrs}`, icons, colorContext);
         y += rowH;
       }
       body =
-        `<rect x="${num(x0)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape)}/>` +
+        `<rect x="${num(x0)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape, colorContext)}/>` +
         `<path class="pele-json-lines" d="${lines}" fill="none" stroke="${themeColor('border', colorContext)}"${view.style.line}/>` +
-        labelSvg(view.label, 0, -h / 2 + view.headH / 2, ` class="pele-label" font-weight="var(--_hw)"${color}${textAttrs}`, icons) +
+        labelSvg(view.label, 0, -h / 2 + view.headH / 2, ` class="pele-label" font-weight="${fontWeight('heading', colorContext)}"${color}${textAttrs}`, icons, colorContext) +
         `<g font-size="${small}">${cells}</g>`;
     } else {
       const labelY = view.stereotype.height / 2;
@@ -433,7 +434,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
           `<path d="M${num(r - FOLD)},${num(-b)}V${num(FOLD - b)}H${num(r)}" fill="none" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"${view.style.line}/>`;
       } else {
         kind = 'pele-usecase';
-        outline = `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape)}/>`;
+        outline = `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape, colorContext)}/>`;
       }
       body =
         outline +
@@ -442,14 +443,14 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
           0,
           -view.label.height / 2,
           ` class="pele-stereotype" font-size="${tiny}"${muted}`,
-          icons
+          icons, colorContext
         ) +
         labelSvg(
           view.label,
           0,
           labelY,
           ` class="pele-label"${node.shape === 'note' ? ` font-size="${small}"` : ''}${color}${textAttrs}`,
-          icons
+          icons, colorContext
         );
     }
     nodesOut += `<g class="pele-node ${kind}${classes}" data-id="${id}" transform="translate(${num(c.x)},${num(c.y)})">${body}</g>`;
@@ -543,7 +544,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     size,
     options,
     model,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
@@ -584,11 +585,11 @@ function titleX(c: CNode, width: number, crossings: Map<number, number[]>): numb
   return best;
 }
 
-function leftLabel(label: Label, x: number, cy: number, attrs: string, icons: IconResolver | undefined): string {
-  if (label.lines.length < 2) return labelSvg(label, x + label.width / 2, cy, attrs, icons);
+function leftLabel(label: Label, x: number, cy: number, attrs: string, icons: IconResolver | undefined, colorContext: ColorContext = new ColorContext()): string {
+  if (label.lines.length < 2) return labelSvg(label, x + label.width / 2, cy, attrs, icons, colorContext);
   let out = '';
   for (let i = 0; i < label.lines.length; i++) {
-    out += labelSvg(labelLine(label, i), x + label.widths[i] / 2, cy - label.height / 2 + lineMiddle(label, i), attrs, icons);
+    out += labelSvg(labelLine(label, i), x + label.widths[i] / 2, cy - label.height / 2 + lineMiddle(label, i), attrs, icons, colorContext);
   }
   return out;
 }

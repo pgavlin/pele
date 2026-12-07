@@ -86,7 +86,7 @@ describe('authored concrete colors through CSSTools', () => {
     const config = {themeVariables:{pie1:'color-mix(in srgb,var(--pele-accent) 50%,blue)',pie2:'white'}};
     const settings = {...options,config,concreteValues:true,themeValues:{accent:'red'}};
     const result = render(source,settings);
-    expect(result.svg).toContain('--pele-series-1:rgba(127.5,0,127.5,1)');
+    expect(result.svg).toContain('fill="rgba(127.5,0,127.5,1)"');
     expect(render(source,settings)).toEqual(result);
     const error = () => render(source,{...options,concreteValues:true,config:{themeVariables:{pie1:'light-dark(white,black)'}}});
     try {error();expect.fail('expected failure');}

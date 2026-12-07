@@ -136,7 +136,10 @@ export function palette(type: DiagramType, config: Config, colorContext: ColorCo
   return style === '' ? NONE : { style: esc(style), inks, colors };
 }
 
-export const paletteStyle = (colors = new ColorContext()): string => colors.palette.style;
+export const paletteStyle = (colors = new ColorContext()): string => {
+  const style = colors.palette.style;
+  return colors.concreteValues ? '' : style;
+};
 
 // A fill for a label on the series color, when the palette sets one that needs it.
 export function seriesInkFill(index: number, colors = new ColorContext()): string {

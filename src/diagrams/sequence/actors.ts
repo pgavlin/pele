@@ -1,7 +1,7 @@
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { labelSvg, num, type IconResolver } from '../../svg/builder.js';
-import { ROUNDED } from '../../svg/theme.js';
+import { roundedAttrs } from '../../svg/theme.js';
 import type { Label } from '../../text/label.js';
 
 const PAD_X = 16;
@@ -93,15 +93,15 @@ export function drawActor(
   const { w, h } = size;
   const text = ' class="pele-label"';
   if (isFigure(kind)) {
-    return figure(kind, cx, top, colorContext) + labelSvg(label, cx, top + GLYPH + GLYPH_GAP + label.height / 2, text + ink, icons);
+    return figure(kind, cx, top, colorContext) + labelSvg(label, cx, top + GLYPH + GLYPH_GAP + label.height / 2, text + ink, icons, colorContext);
   }
   const left = cx - w / 2;
   if (kind === 'collections') {
     const bw = w - STACK;
     const bh = h - STACK;
-    const back = `<rect x="${num(left + STACK)}" y="${num(top)}" width="${num(bw)}" height="${num(bh)}"${shapeAttrs(colorContext)}${ROUNDED}/>`;
-    const front = `<rect x="${num(left)}" y="${num(top + STACK)}" width="${num(bw)}" height="${num(bh)}"${shapeAttrs(colorContext)}${ROUNDED}/>`;
-    return back + front + labelSvg(label, left + bw / 2, top + STACK + bh / 2, text, icons);
+    const back = `<rect x="${num(left + STACK)}" y="${num(top)}" width="${num(bw)}" height="${num(bh)}"${shapeAttrs(colorContext)}${roundedAttrs(colorContext)}/>`;
+    const front = `<rect x="${num(left)}" y="${num(top + STACK)}" width="${num(bw)}" height="${num(bh)}"${shapeAttrs(colorContext)}${roundedAttrs(colorContext)}/>`;
+    return back + front + labelSvg(label, left + bw / 2, top + STACK + bh / 2, text, icons, colorContext);
   }
   if (kind === 'queue') {
     const l = num(left + CAP);
@@ -111,11 +111,11 @@ export function drawActor(
     return (
       `<path d="M${l},${num(top)}H${r}A${CAP},${ry} 0 0 1 ${r},${b}H${l}A${CAP},${ry} 0 0 1 ${l},${num(top)}Z"${shapeAttrs(colorContext)}/>` +
       `<path d="M${r},${num(top)}A${CAP},${ry} 0 0 0 ${r},${b}"${lineAttrs(colorContext)}/>` +
-      labelSvg(label, cx - CAP / 2, top + h / 2, text, icons)
+      labelSvg(label, cx - CAP / 2, top + h / 2, text, icons, colorContext)
     );
   }
   return (
-    `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}"${shapeAttrs(colorContext)}${ROUNDED}/>` +
-    labelSvg(label, cx, top + h / 2, text, icons)
+    `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}"${shapeAttrs(colorContext)}${roundedAttrs(colorContext)}/>` +
+    labelSvg(label, cx, top + h / 2, text, icons, colorContext)
   );
 }

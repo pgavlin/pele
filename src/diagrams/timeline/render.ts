@@ -1,3 +1,4 @@
+import { fontWeight, rounded, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
@@ -5,7 +6,7 @@ import { escText, labelSvg, num } from '../../svg/builder.js';
 import { ARROW, marker } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
-import { rounded, seriesColor } from '../../svg/theme.js';
+
 import type { Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -36,8 +37,8 @@ interface Group {
   periods: number[];
 }
 
-function box(x: number, y: number, w: number, h: number, attrs: string): string {
-  return `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"${rounded(attrs)}/>`;
+function box(x: number, y: number, w: number, h: number, attrs: string, colorContext: ColorContext = new ColorContext()): string {
+  return `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"${rounded(attrs, colorContext)}/>`;
 }
 
 export function renderTimeline(model: TimelineModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
@@ -115,14 +116,14 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
   const sectionLabel = (group: Group, w: number): Label =>
     fitLabel(model.sections[group.section], measurer, size, w - 2 * PAD_X, colorContext.weightStyle('heading'));
   const header = (group: Group, label: Label, x: number, y: number, w: number, h: number): string =>
-    box(x, y, w, h, ` fill="${seriesColor(group.section, colorContext)}"`) +
-    labelSvg(label, x + w / 2, y + h / 2, ' font-weight="var(--_hw)"' + onColor(group.section));
+    box(x, y, w, h, ` fill="${seriesColor(group.section, colorContext)}"`, colorContext) +
+    labelSvg(label, x + w / 2, y + h / 2, ` font-weight="${fontWeight('heading', colorContext)}"` + onColor(group.section), undefined, colorContext);
   const period = (i: number, group: Group, color: string, x: number, y: number, h: number): string =>
-    box(x, y, colW, h, ` fill="${color}"`) + labelSvg(periodLabels[i], x + colW / 2, y + h / 2, onColor(seriesOf(group, i)));
+    box(x, y, colW, h, ` fill="${color}"`, colorContext) + labelSvg(periodLabels[i], x + colW / 2, y + h / 2, onColor(seriesOf(group, i)), undefined, colorContext);
   const event = (label: Label, color: string, x: number, y: number, h: number): string =>
     '<g class="pele-node pele-event">' +
-    box(x, y, eventW, h, ` fill="${color}" fill-opacity="0.16"`) +
-    labelSvg(label, x + eventW / 2, y + h / 2, ` font-size="${small}"`) +
+    box(x, y, eventW, h, ` fill="${color}" fill-opacity="0.16"`, colorContext) +
+    labelSvg(label, x + eventW / 2, y + h / 2, ` font-size="${small}"`, undefined, colorContext) +
     '</g>';
   const dot = (x: number, y: number, color: string): string =>
     `<circle class="pele-dot" cx="${num(x)}" cy="${num(y)}" r="4" fill="${color}" stroke="${themeColor('background', colorContext)}" stroke-width="2"/>`;
@@ -245,7 +246,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(Math.max(height, pad * 2));
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + body;
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + body;
   return {
     svg: svgDocument('timeline', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,

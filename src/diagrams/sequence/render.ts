@@ -1,3 +1,4 @@
+import { fontWeight, fontMono, roundedAttrs, classNames, resolveStyle, rounded } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
@@ -6,7 +7,7 @@ import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { ARROW, marker } from '../../svg/edges.js';
 import { ink } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
-import { FONT_MONO, ROUNDED, classNames, resolveStyle, rounded } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -612,7 +613,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       ? `<rect x="${num(l - 3)}" y="${num(cy - label.height / 2 + 2)}" width="${num(label.width + 6)}" height="${num(label.height - 4)}" rx="3" fill="${themeColor('background', colorContext)}" stroke="none"/>`
       : '';
     const fill = plate ? '' : under(l, l + label.width);
-    return back + labelSvg(label, cx, cy, frame ? ` class="pele-frame-label"${fill || ` fill="${themeColor('muted', colorContext)}"`} stroke="none"` : fill, icons);
+    return back + labelSvg(label, cx, cy, frame ? ` class="pele-frame-label"${fill || ` fill="${themeColor('muted', colorContext)}"`} stroke="none"` : fill, icons, colorContext);
   };
   const leftEdge = (col: Column, extra = 0): number => (col.activations.length + extra > 0 ? col.x - ACT_W / 2 : col.x);
   const rightEdge = (col: Column, extra = 0): number => {
@@ -698,9 +699,9 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       const w = num(frame.x1 - frame.x0);
       if (frame.kind === 'rect') {
         const fill = frame.fill ? resolveStyle([`fill:${frame.fill}`], colorContext).shape : '';
-        rectsOut.push(`<rect class="pele-rect" x="${x}" y="${num(frame.top)}" width="${w}" height="${num(bottom - frame.top)}"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill)}/>`);
+        rectsOut.push(`<rect class="pele-rect" x="${x}" y="${num(frame.top)}" width="${w}" height="${num(bottom - frame.top)}"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill, colorContext)}/>`);
       } else {
-        let inner = `<rect x="${x}" y="${num(frame.top)}" width="${w}" height="${num(bottom - frame.top)}" fill="none"${ROUNDED}/>`;
+        let inner = `<rect x="${x}" y="${num(frame.top)}" width="${w}" height="${num(bottom - frame.top)}" fill="none"${roundedAttrs(colorContext)}/>`;
         for (let k = 0; k < frame.dividerY.length; k++) {
           const dy = frame.dividerY[k];
           const label = frame.dividerLabels[k];
@@ -709,10 +710,10 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
             backed(label, frame.x0 + 8 + label.width / 2, dy + 2 + label.height / 2, true);
         }
         inner +=
-          `<rect x="${x}" y="${num(frame.top)}" width="${num(frame.tabW)}" height="${TAB_H}" fill="${themeColor('surface', colorContext)}"${ROUNDED}/>` +
+          `<rect x="${x}" y="${num(frame.top)}" width="${num(frame.tabW)}" height="${TAB_H}" fill="${themeColor('surface', colorContext)}"${roundedAttrs(colorContext)}/>` +
           `<text class="pele-frame-kind" x="${num(frame.x0 + frame.tabW / 2)}" y="${num(
             frame.top + TAB_H / 2 + tiny * 0.35
-          )}" text-anchor="middle" font-size="${tiny}" font-weight="var(--_hw)" fill="${themeColor('muted', colorContext)}" stroke="none">${frame.kind}</text>` +
+          )}" text-anchor="middle" font-size="${tiny}" font-weight="${fontWeight('heading', colorContext)}" fill="${themeColor('muted', colorContext)}" stroke="none">${frame.kind}</text>` +
           backed(
             frame.title,
             frame.x0 + frame.tabW + 8 + frame.title.width / 2,
@@ -739,8 +740,8 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       extend(x, x + view.w);
       notesOut +=
         `<g class="pele-note" data-id="i${escText(m.id)}">` +
-        `<rect x="${num(x)}" y="${num(top)}" width="${num(view.w)}" height="${num(h)}"${ROUNDED}/>` +
-        labelSvg(view.label, x + view.w / 2, top + h / 2, ` class="pele-label" stroke="none" fill="${themeColor('foreground', colorContext)}"`, icons) +
+        `<rect x="${num(x)}" y="${num(top)}" width="${num(view.w)}" height="${num(h)}"${roundedAttrs(colorContext)}/>` +
+        labelSvg(view.label, x + view.w / 2, top + h / 2, ` class="pele-label" stroke="none" fill="${themeColor('foreground', colorContext)}"`, icons, colorContext) +
         '</g>';
       y = top + h;
     } else if (view) {
@@ -803,7 +804,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
             out + 8 + label.width / 2,
             (top + bottom) / 2,
             under(out + 8, out + 8 + label.width),
-            icons
+            icons, colorContext
           )}</g>`;
         }
         // A label taller than the loop reaches below it, so the next row starts under the label.
@@ -889,8 +890,8 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
     const fill = run.box.fill === 'transparent' ? '' : resolveStyle([`fill:${run.box.fill}`], colorContext).shape;
     boxesOut +=
       `<g class="pele-cluster pele-box"${run.box.name ? ` data-id="${escText(run.box.name)}"` : ''}>` +
-      `<rect x="${num(x0)}" y="0" width="${num(x1 - x0)}" height="${num(bottom + boxPad)}" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill)}/>` +
-      labelSvg(run.title, (x0 + x1) / 2, boxPad / 2 + 2 + run.title.height / 2, ` class="pele-cluster-label"${inkOn(run.box.fill) || ` fill="${themeColor('muted', colorContext)}"`}`, icons) +
+      `<rect x="${num(x0)}" y="0" width="${num(x1 - x0)}" height="${num(bottom + boxPad)}" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded((fill ? '' : ' fill-opacity="0.5"') + fill, colorContext)}/>` +
+      labelSvg(run.title, (x0 + x1) / 2, boxPad / 2 + 2 + run.title.height / 2, ` class="pele-cluster-label"${inkOn(run.box.fill) || ` fill="${themeColor('muted', colorContext)}"`}`, icons, colorContext) +
       '</g>';
   }
   if (runs.length > 0) bottom += boxPad;
@@ -905,7 +906,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
     const cx = (minX + maxX) / 2;
     extend(cx - title.width / 2, cx + title.width / 2);
     minY = -title.height - 12;
-    titleOut = labelSvg(title, cx, minY + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"', icons);
+    titleOut = labelSvg(title, cx, minY + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, icons, colorContext);
   }
 
   const width = Math.ceil(maxX - minX + 2 * pad);
@@ -932,7 +933,7 @@ function draw(db: SeqDb, config: Config, options: RenderOptions, tight: boolean,
       (framesOut ? `<g class="pele-frames" font-size="${small}" stroke="${themeColor('border', colorContext)}">${framesOut}</g>` : '') +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (crossesOut ? `<g class="pele-destroys" fill="none" stroke="${themeColor('line', colorContext)}" stroke-width="1.5" stroke-linecap="round">${crossesOut}</g>` : '') +
-      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}"${monospaced ? ` font-family="${FONT_MONO}"` : ''}>${labelsOut}</g>` : '') +
+      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}"${monospaced ? ` font-family="${fontMono(colorContext)}"` : ''}>${labelsOut}</g>` : '') +
       (notesOut ? `<g class="pele-notes" font-size="${small}" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}">${notesOut}</g>` : '') +
       (actorsOut ? `<g class="pele-nodes">${actorsOut}</g>` : '') +
       '</g>', colorContext

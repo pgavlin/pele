@@ -1,10 +1,11 @@
+import { fontWeight, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { PeleError } from '../../errors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -48,12 +49,12 @@ function widest(marks: Mark[]): number {
 
 // Writes a label with its left edge, center or right edge at x. A plain one-line label keeps
 // its place when the text is wider or narrower than measured.
-function aligned(label: Label, x: number, y: number, anchor: 'start' | 'middle' | 'end'): string {
+function aligned(label: Label, x: number, y: number, anchor: 'start' | 'middle' | 'end', colorContext: ColorContext = new ColorContext()): string {
   const line = label.lines.length === 1 ? label.lines[0] : undefined;
   if (line && line.length === 1 && line[0].icon === undefined && line[0].style === 0) {
     return `<text x="${num(x)}" y="${num(y + label.size * 0.35)}" text-anchor="${anchor}">${esc(line[0].text)}</text>`;
   }
-  return labelSvg(label, x + (anchor === 'start' ? label.width / 2 : anchor === 'end' ? -label.width / 2 : 0), y, '');
+  return labelSvg(label, x + (anchor === 'start' ? label.width / 2 : anchor === 'end' ? -label.width / 2 : 0), y, '', undefined, colorContext);
 }
 
 export function renderXyChart(model: XyChartModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
@@ -245,12 +246,12 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
   for (const mark of leftMarks) {
     const y = horizontal ? top + mark.at * plotHeight : bottom - mark.at * plotHeight;
     if (leftTick) axis += `M${num(left)},${num(y)}h${-leftTick}`;
-    if (leftLabels) labels += aligned(mark.label, left - leftTick - 6, y, 'end');
+    if (leftLabels) labels += aligned(mark.label, left - leftTick - 6, y, 'end', colorContext);
   }
   for (const mark of bottomMarks) {
     const at = left + mark.at * plotWidth;
     if (bottomTick) axis += `M${num(at)},${num(bottom)}v${bottomTick}`;
-    if (bottomLabels) labels += aligned(mark.label, at, bottom + bottomTick + 4 + mark.label.height / 2, 'middle');
+    if (bottomLabels) labels += aligned(mark.label, at, bottom + bottomTick + 4 + mark.label.height / 2, 'middle', colorContext);
   }
 
   const span = (horizontal ? plotHeight : plotWidth) * slot;
@@ -359,8 +360,8 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
       if (label.height > 0) {
         const half = label.width / 2;
         pointLabels += horizontal
-          ? aligned(label, cx + 10, cy, 'start')
-          : aligned(label, Math.max(Math.min(cx, right - half), left + half), cy - 6 - label.height / 2, 'middle');
+          ? aligned(label, cx + 10, cy, 'start', colorContext)
+          : aligned(label, Math.max(Math.min(cx, right - half), left + half), cy - 6 - label.height / 2, 'middle', colorContext);
       }
     }
     lines +=
@@ -372,9 +373,9 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
 
   let titles = '';
   if (leftTitle.height > 0) {
-    titles += `<g transform="translate(${num(pad + leftTitle.height / 2)},${num(top + plotHeight / 2)}) rotate(-90)">${labelSvg(leftTitle, 0, 0, '')}</g>`;
+    titles += `<g transform="translate(${num(pad + leftTitle.height / 2)},${num(top + plotHeight / 2)}) rotate(-90)">${labelSvg(leftTitle, 0, 0, '', undefined, colorContext)}</g>`;
   }
-  titles += labelSvg(bottomTitle, left + plotWidth / 2, height - pad - bottomTitle.height / 2, '');
+  titles += labelSvg(bottomTitle, left + plotWidth / 2, height - pad - bottomTitle.height / 2, '', undefined, colorContext);
 
   let legendOut = '';
   let legendHeight = 0;
@@ -391,13 +392,13 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
       (plots[index].type === 'bar'
         ? `<rect x="${num(lx)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${color}"/>`
         : `<path d="M${num(lx)},${num(y)}h${SWATCH}" stroke="${color}" stroke-width="2" stroke-linecap="round"/>`) +
-      labelSvg(label, lx + SWATCH + 8 + label.width / 2, y, '') +
+      labelSvg(label, lx + SWATCH + 8 + label.width / 2, y, '', undefined, colorContext) +
       '</g>';
     ly += row;
   }
 
   const content =
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     (grid ? `<path class="pele-grid" d="${grid}" stroke="${themeColor('surfaceAlt', colorContext)}"/>` : '') +
     `<g class="pele-plot">${series}${lines}</g>` +
     (axis ? `<path class="pele-axis" d="${axis}" fill="none" stroke="${themeColor('border', colorContext)}"/>` : '') +

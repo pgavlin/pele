@@ -1,3 +1,4 @@
+import { fontWeight } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 // A named import, so the bundler keeps the version string and drops the rest of the file.
@@ -22,8 +23,8 @@ export function renderInfo(model: InfoModel, _config: Config, options: RenderOpt
   const width = Math.ceil(Math.max(title.width, text.width) + 2 * pad);
   const height = Math.ceil(titleHeight + text.height + 2 * pad);
   const content =
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    labelSvg(text, width / 2, pad + titleHeight + text.height / 2, ` class="pele-version" fill="${themeColor('muted', colorContext)}"`);
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
+    labelSvg(text, width / 2, pad + titleHeight + text.height / 2, ` class="pele-version" fill="${themeColor('muted', colorContext)}"`, undefined, colorContext);
 
   return { svg: svgDocument('info', width, height, size, options, model, content, colorContext), width, height, links: [] };
 }

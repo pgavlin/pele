@@ -1,9 +1,10 @@
+import { fontWeight, resolveStyle, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { resolveStyle, seriesColor } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
@@ -251,7 +252,7 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
     size,
     options,
     model,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       `<g transform="translate(${num(ox)},${num(oy)})">` +
       (gradients.size > 0 ? `<defs>${[...gradients.values()].join('')}</defs>` : '') +
       `<g class="pele-sankey-links" fill-opacity="0.4">${linksOut}</g>` +

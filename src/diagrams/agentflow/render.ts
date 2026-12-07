@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, seriesColor, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type Dir } from '../../layout/compound.js';
@@ -8,7 +9,7 @@ import { casingsSvg, edgeCasing, edgeLabelSvg, loopPath, marker, markerTrim, ove
 import { inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { PAD_X, PAD_Y, drawShape, insetRoute, shapeFilled, shapeSize } from '../../svg/shapes.js';
-import { classNames, resolveStyle, rounded, seriesColor, setsFill, type ResolvedStyle } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import { decodeEntities } from '../../text/entities.js';
@@ -297,9 +298,9 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
       clusters +=
         `<g class="pele-cluster pele-flow${classes}" data-id="${id}">` +
         `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}"${rounded(
-          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape
+          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape, colorContext
         )}/>` +
-        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons) +
+        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons, colorContext) +
         '</g>';
       continue;
     }
@@ -314,7 +315,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
       const dots = line + (DOTS + 2) / 2;
       shape =
         `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(
-          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape
+          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape, colorContext
         )}/>` +
         `<path d="M${num(-w / 2 + 10)},${num(line)}H${num(w / 2 - 10)}" fill="none" stroke="${color}" stroke-dasharray="3 3"${view.style.line}/>` +
         `<path class="pele-collapsed-mark" d="${dot(-9, dots)}${dot(0, dots)}${dot(9, dots)}" fill="${color}" stroke="none"/>`;
@@ -331,7 +332,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     }
 
     const ink = view.shape === COLLAPSED || shapeFilled(view.shape, colorContext) ? inkFill(view.style, undefined, colorContext) : '';
-    let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons);
+    let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons, colorContext);
     const internal = / internal-link(?: |$)/.test(classes + ' ');
     if (internal && node.label && options.links !== false) {
       // The label is a note name, but it still ends up in an href, so it gets the same check as a URL.
@@ -402,7 +403,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     size,
     options,
     db,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +

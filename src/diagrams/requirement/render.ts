@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
@@ -7,7 +8,7 @@ import { esc, escText, labelSvg, num, sharedStyle, spanStyle, textStyle } from '
 import { edgeLabelSvg, routePath, type EdgePath } from '../../svg/edges.js';
 import { inkFill } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
-import { classNames, resolveStyle, rounded, type ResolvedStyle } from '../../svg/theme.js';
+
 import { hasMath, labelLine, layoutLabel, lineMiddle, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -72,7 +73,7 @@ function restyle(label: Label, bits: number, measurer: TextMeasurer): Label {
 }
 
 // Writes a measured label with its lines starting at x, the first line's box starting at top.
-function startText(label: Label, x: number, top: number, attrs: string): string {
+function startText(label: Label, x: number, top: number, attrs: string, colorContext: ColorContext = new ColorContext()): string {
   const shared = sharedStyle(label);
   let body = '';
   let math = '';
@@ -80,18 +81,18 @@ function startText(label: Label, x: number, top: number, attrs: string): string 
     const line = label.lines[i];
     const middle = top + lineMiddle(label, i);
     if (hasMath(line)) {
-      math += labelSvg(labelLine(label, i), x + label.widths[i] / 2, middle, attrs);
+      math += labelSvg(labelLine(label, i), x + label.widths[i] / 2, middle, attrs, undefined, colorContext);
       continue;
     }
     const y = middle + label.size * 0.35;
     let first = true;
     for (const span of line) {
       if (span.icon !== undefined || span.text === '') continue;
-      body += `<tspan${first ? ` x="${num(x)}" y="${num(y)}"` : ''}${spanStyle(span.style & ~shared)}>${esc(span.text)}</tspan>`;
+      body += `<tspan${first ? ` x="${num(x)}" y="${num(y)}"` : ''}${spanStyle(span.style & ~shared, colorContext)}>${esc(span.text)}</tspan>`;
       first = false;
     }
   }
-  return (body === '' ? '' : `<text${textStyle(attrs, shared)} text-anchor="start" xml:space="preserve">${body}</text>`) + math;
+  return (body === '' ? '' : `<text${textStyle(attrs, shared, colorContext)} text-anchor="start" xml:space="preserve">${body}</text>`) + math;
 }
 
 // The containment mark: a circled plus whose rim touches (x, y), where (dx, dy) points at the node.
@@ -275,18 +276,18 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
     const left = -w / 2;
     const top = -h / 2;
     let body =
-      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape)}/>` +
+      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape, colorContext)}/>` +
       labelSvg(
         view.kind,
         0,
         top + PAD_Y + view.kind.height / 2,
-        ` class="pele-stereotype" font-size="${view.kind.size}"${muted}${style.text}`
+        ` class="pele-stereotype" font-size="${view.kind.size}"${muted}${style.text}`, undefined, colorContext
       ) +
       labelSvg(
         view.name,
         0,
         top + PAD_Y + view.kind.height + view.name.height / 2,
-        ` class="pele-label" font-size="${view.name.size}" font-weight="var(--_hw)"${color}${style.text}`
+        ` class="pele-label" font-size="${view.name.size}" font-weight="${fontWeight('heading', colorContext)}"${color}${style.text}`, undefined, colorContext
       );
     if (view.rows.length > 0) {
       const divider = top + view.headHeight;
@@ -295,8 +296,8 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
       let rows = '';
       for (const row of view.rows) {
         rows +=
-          startText(row.key, left + PAD_X, y, ` class="pele-field"${muted}${style.text}`) +
-          startText(row.value, left + PAD_X + view.keyWidth + COLUMN_GAP, y, ` class="pele-value"${color}${style.text}`);
+          startText(row.key, left + PAD_X, y, ` class="pele-field"${muted}${style.text}`, colorContext) +
+          startText(row.value, left + PAD_X + view.keyWidth + COLUMN_GAP, y, ` class="pele-value"${color}${style.text}`, colorContext);
         y += row.height + ROW_GAP;
       }
       body += `<g class="pele-fields" font-size="${view.rows[0].key.size}">${rows}</g>`;
@@ -374,7 +375,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
     size,
     options,
     model,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}" fill="${themeColor('muted', colorContext)}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`, colorContext

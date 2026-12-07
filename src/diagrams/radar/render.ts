@@ -1,9 +1,10 @@
+import { fontWeight, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -107,7 +108,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
     // Each label hangs off its axis on the side away from the center.
     const cx = u.x * at + (u.x > 0.01 ? label.width / 2 : u.x < -0.01 ? -label.width / 2 : 0);
     const cy = u.y * at + (u.y > 0.01 ? label.height / 2 : u.y < -0.01 ? -label.height / 2 : 0);
-    labels += `<g class="pele-axis-label" data-id="${escText(axes[i].name)}">${labelSvg(label, cx, cy, '')}</g>`;
+    labels += `<g class="pele-axis-label" data-id="${escText(axes[i].name)}">${labelSvg(label, cx, cy, '', undefined, colorContext)}</g>`;
     x0 = Math.min(x0, cx - label.width / 2);
     x1 = Math.max(x1, cx + label.width / 2);
     y0 = Math.min(y0, cy - label.height / 2);
@@ -155,7 +156,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
     legendOut +=
       `<g class="pele-legend-item" data-id="${escText(curves[index].name)}">` +
       `<rect x="${num(legendX)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${color}" fill-opacity="0.4" stroke="${color}"/>` +
-      labelSvg(label, legendX + SWATCH + 8 + label.width / 2, y, '') +
+      labelSvg(label, legendX + SWATCH + 8 + label.width / 2, y, '', undefined, colorContext) +
       '</g>';
   });
 
@@ -167,7 +168,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
   const origin = `translate(${num(pad + (bodyWidth - (x1 - x0)) / 2 - x0)},${num(pad + titleHeight - y0)})`;
 
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g transform="${origin}">` +
     (grid ? `<g class="pele-graticule" fill="none" stroke="${themeColor('surfaceAlt', colorContext)}">${grid}</g>` : '') +
     (spokes ? `<path class="pele-axes" d="${spokes}" fill="none" stroke="${themeColor('border', colorContext)}"/>` : '') +

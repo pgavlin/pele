@@ -1,3 +1,5 @@
+import { ColorContext } from './color-context.js';
+import { fontWeight, fontMono } from './theme.js';
 import { decodeEntities } from '../text/entities.js';
 import { num } from './number.js';
 export { num };
@@ -29,7 +31,7 @@ export function escText(text: string): string {
 }
 
 // Writes a measured label as SVG text centered on (cx, cy).
-export function labelSvg(label: Label, cx: number, cy: number, attrs: string, icons?: IconResolver): string {
+export function labelSvg(label: Label, cx: number, cy: number, attrs: string, icons?: IconResolver, colorContext: ColorContext = new ColorContext()): string {
   const lines = label.lines;
   if (lines.length === 0) return '';
   const lh = label.lineHeight;
@@ -45,7 +47,7 @@ export function labelSvg(label: Label, cx: number, cy: number, attrs: string, ic
   const shared = sharedStyle(label);
   const given = attrs;
   let math: MathLook | undefined;
-  attrs = textStyle(attrs, shared);
+  attrs = textStyle(attrs, shared, colorContext);
   let body = '';
   let extra = '';
   for (let i = 0; i < lines.length; i++) {
@@ -69,7 +71,7 @@ export function labelSvg(label: Label, cx: number, cy: number, attrs: string, ic
             mid - side / 2
           )}" width="${num(side)}" height="${num(side)}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
         } else if (span.text !== '') {
-          body += `<tspan x="${num(x)}" y="${num(y)}" text-anchor="start"${spanStyle(span.style & ~shared)}>${esc(span.text)}</tspan>`;
+          body += `<tspan x="${num(x)}" y="${num(y)}" text-anchor="start"${spanStyle(span.style & ~shared, colorContext)}>${esc(span.text)}</tspan>`;
         }
         x += span.width;
       }
@@ -77,7 +79,7 @@ export function labelSvg(label: Label, cx: number, cy: number, attrs: string, ic
       for (let j = 0; j < line.length; j++) {
         const span = line[j];
         const pos = j === 0 ? ` x="${num(cx)}" y="${num(y)}"` : '';
-        body += `<tspan${pos}${spanStyle(span.style & ~shared)}>${esc(span.text)}</tspan>`;
+        body += `<tspan${pos}${spanStyle(span.style & ~shared, colorContext)}>${esc(span.text)}</tspan>`;
       }
       if (line.length === 0) body += `<tspan x="${num(cx)}" y="${num(y)}"> </tspan>`;
     }
@@ -117,18 +119,22 @@ function mathSvg(math: MathMarkup, box: string, size: number, attrs: string): st
   );
 }
 
-const BOLD = ' font-weight="var(--_w)"';
+function BOLD(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/builder.ts:BOLD', () => ` font-weight="${fontWeight('bold', colorContext)}"`);
+}
 const ITALIC = ' font-style="italic"';
 const UNDERLINE = ' text-decoration="underline"';
-const MONO = ' font-family="var(--_fm)"';
+function MONO(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/builder.ts:MONO', () => ` font-family="${fontMono(colorContext)}"`);
+}
 const SUB = ' baseline-shift="sub" font-size="smaller"';
 const SUP = ' baseline-shift="super" font-size="smaller"';
 
-export function spanStyle(style: number): string {
+export function spanStyle(style: number, colorContext: ColorContext = new ColorContext()): string {
   return (
-    (style & Style.Bold ? BOLD : '') +
+    (style & Style.Bold ? BOLD(colorContext) : '') +
     (style & Style.Italic ? ITALIC : '') +
-    (style & Style.Mono ? MONO : '') +
+    (style & Style.Mono ? MONO(colorContext) : '') +
     (style & Style.Underline ? UNDERLINE : '') +
     (style & Style.Sub ? SUB : style & Style.Sup ? SUP : '')
   );
@@ -154,11 +160,11 @@ export function sharedStyle(label: Label): number {
 }
 
 // Adds that emphasis to a text element's attributes, unless they give a weight of their own.
-export function textStyle(attrs: string, shared: number): string {
+export function textStyle(attrs: string, shared: number, colorContext: ColorContext = new ColorContext()): string {
   return (
     attrs +
-    (shared & Style.Bold && !attrs.includes(' font-weight="') ? BOLD : '') +
+    (shared & Style.Bold && !attrs.includes(' font-weight="') ? BOLD(colorContext) : '') +
     (shared & Style.Italic && !attrs.includes(' font-style="') ? ITALIC : '') +
-    (shared & Style.Mono && !attrs.includes(' font-family="') ? MONO : '')
+    (shared & Style.Mono && !attrs.includes(' font-family="') ? MONO(colorContext) : '')
   );
 }

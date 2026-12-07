@@ -150,12 +150,12 @@ describe('concrete color rendering isolation', () => {
     expect(actual).toEqual(expected);
   });
 
-  it('retains font/weight/radius CSS and literal color aliases for authored styles', () => {
+  it('removes generated CSS variables after lowering controlled references', () => {
     const {svg} = render('flowchart LR\n A --> B',{...options,concreteValues:true});
-    expect(svg).toContain('--_bg:rgba(255,255,255,1)');
-    expect(svg).toContain('--_fg:rgba(31,31,31,1)');
-    expect(svg).toContain('var(--pele-font,');
-    expect(svg).toContain('var(--_r)');
+    expect(svg).not.toContain('var(');
+    expect(svg).not.toContain('--_');
+    expect(svg).toContain('font-family:sans-serif');
+    expect(svg).toContain('rx="4"');
     expect(svg).not.toMatch(generatedExpression);
   });
 });

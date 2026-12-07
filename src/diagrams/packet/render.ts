@@ -1,9 +1,10 @@
+import { fontWeight, roundedAttrs } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
@@ -113,8 +114,8 @@ function draw(model: PacketModel, config: Config, options: RenderOptions, down: 
       const text = down ? undefined : fit(block.label, w - 6);
       fields +=
         `<g class="pele-node" data-id="${block.start}-${block.end}">` +
-        `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(rowHeight)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-        (down ? labelSvg(labels.get(block)!, x + w / 2, y + rowHeight / 2, '') : text && text.size <= rowHeight
+        `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(rowHeight)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+        (down ? labelSvg(labels.get(block)!, x + w / 2, y + rowHeight / 2, '', undefined, colorContext) : text && text.size <= rowHeight
           ? `<text x="${num(x + w / 2)}" y="${num(y + rowHeight / 2 + text.size * 0.35)}"${
               text.size === labelSize ? '' : ` font-size="${num(text.size)}"`
             }>${esc(text.text)}</text>`
@@ -139,7 +140,7 @@ function draw(model: PacketModel, config: Config, options: RenderOptions, down: 
     (fields ? `<g class="pele-packet-fields" font-size="${labelSize}" text-anchor="middle">${fields}</g>` : '') +
     (bits ? `<g class="pele-packet-bits" font-size="${bitSize}" fill="${themeColor('muted', colorContext)}">${bits}</g>` : '') +
     // Mermaid puts a packet's title under it.
-    labelSvg(title, totalWidth / 2, totalHeight - pad - title.height / 2, ' class="pele-title" font-weight="var(--_tw)"');
+    labelSvg(title, totalWidth / 2, totalHeight - pad - title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext);
 
   return {
     svg: svgDocument('packet', totalWidth, totalHeight, size, options, model, content, colorContext),

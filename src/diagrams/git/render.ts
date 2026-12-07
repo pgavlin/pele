@@ -1,10 +1,11 @@
+import { fontWeight, roundedAttrs, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
-import { ROUNDED, seriesColor } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -234,8 +235,8 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       if (name.lines.length > 0) {
         grow(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
         branches +=
-          `<rect x="${num(cx - w / 2)}" y="${num(cy - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${color}"${ROUNDED}/>` +
-          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i, colorContext) || ` fill="${themeColor('background', colorContext)}"`));
+          `<rect x="${num(cx - w / 2)}" y="${num(cy - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${color}"${roundedAttrs(colorContext)}/>` +
+          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i, colorContext) || ` fill="${themeColor('background', colorContext)}"`), undefined, colorContext);
       }
       branches += '</g>';
     }
@@ -330,13 +331,13 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
         body +=
           `<g class="pele-commit-label" transform="rotate(${flip ? 45 : -45} ${num(ax)} ${num(ay)})">` +
           back(ax - w / 2, ay) +
-          labelSvg(label, ax - w / 2, ay, '') +
+          labelSvg(label, ax - w / 2, ay, '', undefined, colorContext) +
           '</g>';
       } else {
         const cx = vertical ? x - DOT - 6 - w / 2 : x;
         const cy = vertical ? y : y + DOT + 6 + h / 2;
         grow(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
-        body += `<g class="pele-commit-label">${back(cx, cy)}${labelSvg(label, cx, cy, '')}</g>`;
+        body += `<g class="pele-commit-label">${back(cx, cy)}${labelSvg(label, cx, cy, '', undefined, colorContext)}</g>`;
       }
     }
 
@@ -354,7 +355,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
         '<g class="pele-tag">' +
         `<path d="M${num(left)},${num(cy)}L${num(left + NOTCH)},${num(cy - h / 2)}H${num(left + w)}V${num(cy + h / 2)}H${num(left + NOTCH)}Z" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
         `<circle cx="${num(left + NOTCH)}" cy="${num(cy)}" r="1.5" fill="${themeColor('border', colorContext)}"/>` +
-        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ` fill="${themeColor('foreground', colorContext)}"`) +
+        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ` fill="${themeColor('foreground', colorContext)}"`, undefined, colorContext) +
         '</g>';
     }
 
@@ -372,7 +373,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
   const dy = pad + titleHeight - minY;
 
   const content =
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     `<g transform="translate(${num(dx)},${num(dy)})">` +
     (branches ? `<g class="pele-branches" fill="none" font-size="${medium}">${branches}</g>` : '') +
     (curves || lines ? `<g class="pele-edges" fill="none" stroke-width="2" stroke-linecap="round">${curves}${lines}</g>` : '') +

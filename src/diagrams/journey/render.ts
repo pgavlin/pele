@@ -1,9 +1,10 @@
+import { fontWeight, roundedAttrs, seriesColor } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED, seriesColor } from '../../svg/theme.js';
+
 import type { Label } from '../../text/label.js';
 import { defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -161,8 +162,8 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
       });
       cards.push(
         `<g class="pele-node pele-task" data-id="${escText(task.task.trim())}">` +
-          `<rect x="${num(x)}" y="${num(cardsY)}" width="${num(cardW)}" height="${num(cardH)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
-          labelSvg(labels[i], cx, cardsY + PAD_Y + textH / 2, ` font-size="${small}"`) +
+          `<rect x="${num(x)}" y="${num(cardsY)}" width="${num(cardW)}" height="${num(cardH)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
+          labelSvg(labels[i], cx, cardsY + PAD_Y + textH / 2, ` font-size="${small}"`, undefined, colorContext) +
           dots +
           '</g>'
       );
@@ -182,8 +183,8 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
       const w = run.count * pitch - GAP;
       body +=
         `<g class="pele-cluster pele-section" data-id="${escText(tasks[run.start].section.trim())}">` +
-        `<rect x="${num(x)}" y="${num(top)}" width="${num(w)}" height="${num(bandH)}" fill="${themeColor('surfaceAlt', colorContext)}"${ROUNDED}/>` +
-        labelSvg(run.label, x + w / 2, top + bandH / 2, ` font-size="${small}" font-weight="var(--_hw)"`) +
+        `<rect x="${num(x)}" y="${num(top)}" width="${num(w)}" height="${num(bandH)}" fill="${themeColor('surfaceAlt', colorContext)}"${roundedAttrs(colorContext)}/>` +
+        labelSvg(run.label, x + w / 2, top + bandH / 2, ` font-size="${small}" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext) +
         members +
         '</g>';
     }
@@ -198,7 +199,7 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
         items +=
           `<g class="pele-legend-item" data-id="${escText(item.name)}">` +
           `<circle cx="${num(x0 + item.x + DOT)}" cy="${num(cy)}" r="${DOT}" fill="${seriesColor(actor.get(item.name) ?? 0, colorContext)}"/>` +
-          labelSvg(item.label, x0 + item.x + 2 * DOT + 6 + item.label.width / 2, cy, '') +
+          labelSvg(item.label, x0 + item.x + 2 * DOT + 6 + item.label.width / 2, cy, '', undefined, colorContext) +
           '</g>';
       }
       body += `<g class="pele-legend" font-size="${small}">${items}</g>`;
@@ -209,7 +210,7 @@ function draw(model: JourneyModel, _config: Config, options: RenderOptions, down
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(Math.max(bottom, pad) + pad);
   const content =
-    labelSvg(title, pad + width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + body;
+    labelSvg(title, pad + width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + body;
   return {
     svg: svgDocument('journey', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
@@ -236,7 +237,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
       section = task.section;
       const head = fitLabel(section, measurer, size, room - 16, colorContext.weightStyle('heading'));
       if (head.height) {
-        body += labelSvg(head, pad + 8 + head.width / 2, y + head.height / 2, ' class="pele-cluster-label" font-weight="var(--_hw)"');
+        body += labelSvg(head, pad + 8 + head.width / 2, y + head.height / 2, ` class="pele-cluster-label" font-weight="${fontWeight('heading', colorContext)}"`, undefined, colorContext);
         width = Math.max(width, head.width + 16);
         y += head.height + 8;
       }
@@ -247,8 +248,8 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
     let h = 2 * PAD_Y + textH;
     for (const person of people) h += Math.max(16, person.label.height) + 4;
     const w = Math.max(room, label.width + 72);
-    body += `<g class="pele-node pele-journey-step" data-id="${index}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>`;
-    body += labelSvg(label, pad + PAD_X + label.width / 2, y + PAD_Y + label.height / 2, ' class="pele-label"');
+    body += `<g class="pele-node pele-journey-step" data-id="${index}"><rect x="${num(pad)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>`;
+    body += labelSvg(label, pad + PAD_X + label.width / 2, y + PAD_Y + label.height / 2, ' class="pele-label"', undefined, colorContext);
     const cx = pad + w - 28;
     body += face(cx, y + PAD_Y + FACE, task.score > 3 ? 'happy' : task.score < 3 ? 'sad' : 'neutral', colorContext);
     if (!Number.isNaN(task.score)) body += `<text class="pele-journey-score" x="${num(cx)}" y="${num(y + PAD_Y + 2 * FACE + small)}" font-size="${small}" text-anchor="middle">${num(Math.min(5, Math.max(1, task.score)))}</text>`;
@@ -256,7 +257,7 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
     for (const person of people) {
       const ph = Math.max(16, person.label.height);
       body += `<circle class="pele-actor" cx="${num(pad + 16)}" cy="${num(py + ph / 2)}" r="${DOT}" fill="${seriesColor(actors.get(person.name)!, colorContext)}"/>` +
-        labelSvg(person.label, pad + 28 + person.label.width / 2, py + ph / 2, ` class="pele-journey-actor" font-size="${small}"`);
+        labelSvg(person.label, pad + 28 + person.label.width / 2, py + ph / 2, ` class="pele-journey-actor" font-size="${small}"`, undefined, colorContext);
       py += ph + 4;
     }
     body += '</g>';
@@ -267,6 +268,6 @@ function verticalJourney(model: JourneyModel, options: RenderOptions, colorConte
   });
   const totalWidth = Math.ceil(width + 2 * pad);
   const height = Math.ceil(Math.max(pad + title.height, y - (model.tasks.length ? 16 : 0)) + pad);
-  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + body;
+  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + body;
   return { svg: svgDocument('journey', totalWidth, height, size, options, model, content, colorContext), width: totalWidth, height, links: [] };
 }

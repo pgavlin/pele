@@ -42,9 +42,9 @@ export interface ThemeValues {
 
 export interface RenderOptions {
   themeValues?: ThemeValues;
-  // Resolve generated theme/series/contrast colors and sRGB mixes to literals.
+  // Resolve generated colors, font families, weights and radii to concrete values.
   // Accepted authored colors use CSSTools; unresolved contextual colors are errors.
-  // Font/weight/radius CSS is not resolved yet.
+  // Does not evaluate arbitrary authored CSS or change icon inheritance/math policy.
   concreteValues?: boolean;
   // Declared for separate math-policy work; not enforced yet.
   mathMode?: MathMode;

@@ -1,3 +1,4 @@
+import { fontWeight, roundedAttrs } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
@@ -5,7 +6,7 @@ import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
 import { edgeLabelSvg, marker, markerTrim } from '../../svg/edges.js';
 import { svgDocument } from '../../svg/root.js';
-import { ROUNDED } from '../../svg/theme.js';
+
 import { layoutLabel, type Label, type Span } from '../../text/label.js';
 import { defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { IconResolver, RenderOptions, Rendered } from '../../types.js';
@@ -516,11 +517,11 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
         head += iconSlot(group.icon, start, cy - badge / 2, badge, icons, colorContext);
         textX += badge + 6;
       }
-      head += labelSvg(label, textX + label.width / 2, cy, ` class="pele-cluster-label" fill="${themeColor('muted', colorContext)}"`, icons);
+      head += labelSvg(label, textX + label.width / 2, cy, ` class="pele-cluster-label" fill="${themeColor('muted', colorContext)}"`, icons, colorContext);
     }
     clusters +=
       `<g class="pele-cluster" data-id="${escText(group.id)}">` +
-      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
+      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
       head +
       '</g>';
   }
@@ -541,13 +542,13 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     } else if (node.iconText) {
       const text = layoutLabel(node.iconText, false, measurer, textSize, iconSize - 8);
       const lines = Math.max(1, Math.floor((iconSize - 4) / (text.lineHeight || 1)));
-      inner = labelSvg(fit(text, iconSize - 8, lines, measurer), 0, half, ` class="pele-icon-text" font-size="${textSize}"`, icons);
+      inner = labelSvg(fit(text, iconSize - 8, lines, measurer), 0, half, ` class="pele-icon-text" font-size="${textSize}"`, icons, colorContext);
     }
     nodesOut +=
       `<g class="pele-node pele-service" ${at}>` +
-      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
+      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>` +
       inner +
-      labelSvg(labels[i], 0, iconSize + LABEL_GAP + labels[i].height / 2, ' class="pele-label"', icons) +
+      labelSvg(labels[i], 0, iconSize + LABEL_GAP + labels[i].height / 2, ' class="pele-label"', icons, colorContext) +
       '</g>';
   }
 
@@ -569,7 +570,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     size,
     options,
     model,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (body ? `<g transform="translate(${ox},${oy})">${body}</g>` : ''), colorContext
   );
   return { svg, width, height, links: [] };

@@ -1,10 +1,11 @@
+import { fontWeight, criticalColor, roundedAttrs, classNames } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { esc, escText, labelSvg, num, textStyle, type IconResolver } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { criticalColor, ROUNDED, classNames } from '../../svg/theme.js';
+
 import { labelLine, layoutLabel, lineMiddle, withHeights, type Label, type Span } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import { linkUrl, relAttr, safeUrl } from '../../util/url.js';
@@ -93,18 +94,18 @@ function fitLabel(
 }
 
 // Writes a label with every line starting at x, or ending there, and the first line's box starting at y.
-function textBlock(label: Label, x: number, y: number, attrs: string, icons: IconResolver | undefined, end = false): string {
+function textBlock(label: Label, x: number, y: number, attrs: string, icons: IconResolver | undefined, end = false, colorContext: ColorContext = new ColorContext()): string {
   let out = '';
   for (let i = 0; i < label.lines.length; i++) {
     const line = label.lines[i];
     const cy = y + lineMiddle(label, i);
     if (line.length === 1 && line[0].icon === undefined && line[0].math === undefined && (line[0].style & (Style.Sub | Style.Sup | Style.Underline)) === 0) {
-      out += `<text${textStyle(attrs, line[0].style)} x="${num(x)}" y="${num(cy + label.size * 0.35)}"${end ? ' text-anchor="end"' : ''}>${esc(
+      out += `<text${textStyle(attrs, line[0].style, colorContext)} x="${num(x)}" y="${num(cy + label.size * 0.35)}"${end ? ' text-anchor="end"' : ''}>${esc(
         line[0].text
       )}</text>`;
     } else {
       const width = label.widths[i];
-      out += labelSvg(labelLine(label, i), x + (end ? -width : width) / 2, cy, attrs, icons);
+      out += labelSvg(labelLine(label, i), x + (end ? -width : width) / 2, cy, attrs, icons, colorContext);
     }
   }
   return out;
@@ -224,8 +225,8 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
     const section = sections[index];
     const row = Math.floor(index / perRow);
     let body =
-      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="${themeColor('surface', colorContext)}"${ROUNDED}/>` +
-      textBlock(titles[index], COLUMN_PAD + 4, COLUMN_PAD, ' class="pele-cluster-label" font-weight="var(--_hw)"', icons) +
+      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="${themeColor('surface', colorContext)}"${roundedAttrs(colorContext)}/>` +
+      textBlock(titles[index], COLUMN_PAD + 4, COLUMN_PAD, ` class="pele-cluster-label" font-weight="${fontWeight('heading', colorContext)}"`, icons, undefined, colorContext) +
       `<text class="pele-count" x="${edge}" y="${num(
         COLUMN_PAD + line / 2 + small * 0.35
       )}" text-anchor="end" font-size="${small}" fill="${themeColor('muted', colorContext)}">${section.items.length}</text>`;
@@ -238,11 +239,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
       const item = card.item;
       const priority = (item.priority ?? '').trim().toLowerCase();
       const color = priorityStyles(colorContext).get(priority);
-      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>`;
+      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${roundedAttrs(colorContext)}/>`;
       if (color !== undefined) {
         inner += `<path class="pele-priority" d="M2.5,5V${num(card.height - 5)}" fill="none" ${color} stroke-width="3" stroke-linecap="round"/>`;
       }
-      inner += textBlock(card.label, CARD_PAD, CARD_PAD, ' class="pele-label"', icons);
+      inner += textBlock(card.label, CARD_PAD, CARD_PAD, ' class="pele-label"', icons, undefined, colorContext);
       if (has(item.icon)) {
         inner += iconSvg(item.icon!, cardWidth - CARD_PAD - glyph, CARD_PAD + (smallLine - glyph) / 2, glyph, icons);
       }
@@ -251,11 +252,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
         const top = bottom - card.meta;
         const href = baseUrl ? linkUrl(safeUrl(baseUrl.replace('#TICKET#', () => item.ticket!)), options) : undefined;
         if (href === undefined) {
-          inner += textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('muted', colorContext)}"`, icons);
+          inner += textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('muted', colorContext)}"`, icons, undefined, colorContext);
         } else {
           inner +=
             `<a href="${esc(href)}" target="_blank"${relAttr(options)}>` +
-            textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('accent', colorContext)}"`, icons) +
+            textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('accent', colorContext)}"`, icons, undefined, colorContext) +
             '</a>';
           links.push({ id: item.id, href, internal: false });
         }
@@ -267,7 +268,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
           bottom - card.assigned.height,
           ` class="pele-assigned" fill="${themeColor('muted', colorContext)}"`,
           icons,
-          true
+          true, colorContext
         );
       }
       body +=
@@ -285,7 +286,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
 
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(boardHeight + titleHeight + 2 * pad);
-  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + out;
+  const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) + out;
 
   return {
     svg: svgDocument('kanban', totalWidth, totalHeight, size, options, {}, content, colorContext),

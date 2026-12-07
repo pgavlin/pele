@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
@@ -7,7 +8,7 @@ import { ARROW, casingsSvg, edgeCasing, edgeLabelSvg, marker, markerTrim, overFi
 import { inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { drawShape, shapeFilled, shapeInset, shapeSize } from '../../svg/shapes.js';
-import { classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
+
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
 import type { RenderOptions, Rendered } from '../../types.js';
@@ -726,8 +727,8 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       if (paints(v.style.shape)) fills.push({ box: [v.x - v.w / 2, top, v.x + v.w / 2, top + v.h], shape: v.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(v.style.shape)}/>` +
-        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, themeColor('muted', colorContext), colorContext)}${v.style.text}`, icons) +
+        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(v.style.shape, colorContext)}/>` +
+        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, themeColor('muted', colorContext), colorContext)}${v.style.text}`, icons, colorContext) +
         '</g>';
       continue;
     }
@@ -750,7 +751,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       (arrow
         ? drawArrow(v.mask, v.bw, v.bh, shapeAttrs(colorContext) + v.style.shape)
         : drawShape(v.shape, v.bw, v.bh, shapeAttrs(colorContext) + v.style.shape, lineAttrs(colorContext) + v.style.line, colorContext)) +
-      labelSvg(label, v.dx, v.dy, ` class="pele-label"${arrow || shapeFilled(v.shape, colorContext) ? inkFill(v.style, undefined, colorContext) : ''}${v.style.text}`, icons) +
+      labelSvg(label, v.dx, v.dy, ` class="pele-label"${arrow || shapeFilled(v.shape, colorContext) ? inkFill(v.style, undefined, colorContext) : ''}${v.style.text}`, icons, colorContext) +
       '</g>';
   }
 
@@ -794,7 +795,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     size,
     options,
     model,
-    labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, width / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
       casingsSvg(casings, colorContext) +
       (edges ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edges}</g>` : '') +

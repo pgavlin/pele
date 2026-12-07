@@ -1,9 +1,10 @@
+import { fontWeight, fontMono, roundedAttrs } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { FONT_MONO, ROUNDED } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
@@ -368,12 +369,12 @@ function draw(model: RailroadModel, config: Config, options: RenderOptions, tigh
           const shape = `<rect x="${num(x)}" y="${num(y - boxTop)}" width="${num(box.width)}" height="${num(m.height)}"`;
           const label = `<text x="${num(x + box.width / 2)}" y="${num(y + textShift)}"${space}`;
           if (box.kind === Kind.Terminal) {
-            nodes += `<g class="pele-node pele-terminal">${shape} rx="${num(boxTop)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${stroke}/>${label} font-family="${FONT_MONO}">${esc(text)}</text></g>`;
+            nodes += `<g class="pele-node pele-terminal">${shape} rx="${num(boxTop)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${stroke}/>${label} font-family="${fontMono(colorContext)}">${esc(text)}</text></g>`;
           } else if (box.kind === Kind.NonTerminal) {
-            nodes += `<g class="pele-node pele-nonterminal" data-id="${escText(box.id)}">${shape} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${stroke}${ROUNDED}/>${label}>${esc(text)}</text></g>`;
+            nodes += `<g class="pele-node pele-nonterminal" data-id="${escText(box.id)}">${shape} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${stroke}${roundedAttrs(colorContext)}/>${label}>${esc(text)}</text></g>`;
           } else {
             nodes +=
-              `<g class="pele-node pele-special">${shape} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="4 3"${stroke}${ROUNDED}/>` +
+              `<g class="pele-node pele-special">${shape} fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="4 3"${stroke}${roundedAttrs(colorContext)}/>` +
               `${label} font-style="italic"><tspan fill="${themeColor('muted', colorContext)}">? </tspan>${esc(text.slice(2, -2))}<tspan fill="${themeColor('muted', colorContext)}"> ?</tspan></text></g>`;
           }
         }
@@ -405,7 +406,7 @@ function draw(model: RailroadModel, config: Config, options: RenderOptions, tigh
         : '';
     rules +=
       `<g class="pele-rule" data-id="${escText(rule.name)}">` +
-      `<text class="pele-rule-name" x="${num(pad)}" y="${num(top + headHeight / 2 + headSize * 0.35)}" font-size="${num(headSize)}" font-weight="var(--_hw)" text-anchor="start">${esc(name)}</text>` +
+      `<text class="pele-rule-name" x="${num(pad)}" y="${num(top + headHeight / 2 + headSize * 0.35)}" font-size="${num(headSize)}" font-weight="${fontWeight('heading', colorContext)}" text-anchor="start">${esc(name)}</text>` +
       `<path class="pele-edge pele-track" d="${track}" fill="none" stroke="${themeColor('line', colorContext)}"${stroke}/>` +
       (arrows ? `<path class="pele-marker" d="${arrows}" fill="${themeColor('line', colorContext)}"/>` : '') +
       markers +
@@ -419,7 +420,7 @@ function draw(model: RailroadModel, config: Config, options: RenderOptions, tigh
   const totalWidth = Math.ceil(width + 2 * pad);
   const totalHeight = Math.ceil(bottom + pad);
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     (rules ? `<g class="pele-rules" transform="translate(0.5,0.5)" font-size="${num(size)}" text-anchor="middle">${rules}</g>` : '');
 
   return {

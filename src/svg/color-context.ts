@@ -16,15 +16,17 @@ import { TITLE_WEIGHT, HEADING_WEIGHT, EXPLICIT_BOLD_WEIGHT, INHERITED_NORMAL_WE
 export class ColorContext {
   readonly themeValues: Readonly<ThemeValues> | undefined;
   readonly concreteValues: boolean;
+  readonly fontFamilyMono: string | undefined;
   private readonly values = new Map<string, unknown>();
 
   constructor(
-    options: Pick<RenderOptions, 'themeValues' | 'concreteValues'> = {},
+    options: Pick<RenderOptions, 'themeValues' | 'concreteValues' | 'fontFamilyMono'> = {},
     private readonly type?: DiagramType,
     private readonly config: Config = {},
   ) {
     this.themeValues = validateThemeValues(options.themeValues);
     this.concreteValues = options.concreteValues ?? false;
+    this.fontFamilyMono = options.fontFamilyMono;
   }
 
   themeColor(slot: ColorSlot): string {
@@ -128,23 +130,29 @@ export class ColorContext {
     });
   }
 
-  private expandColors(nodes: parser.ComponentValue[], stack: string[]): parser.ComponentValue[] {
+  resolveValue(value: string, definitions: Map<string,string | undefined>): string {
+    try { return this.expandColors(this.colorNodes(value),[],new Map([...this.colorDefinitions,...definitions])).map(node=>node.toString()).join(''); }
+    catch (error) { throw new PeleError('Cannot resolve value "' + value + '": ' + (error instanceof Error ? error.message : String(error)), 'semantic'); }
+  }
+
+  private expandColors(nodes: parser.ComponentValue[], stack: string[], definitions?: Map<string,string | undefined>): parser.ComponentValue[] {
     const result: parser.ComponentValue[] = [];
     for (const node of nodes) {
       if (parser.isFunctionNode(node) && node.getName().toLowerCase() === 'var') {
         const {name,fallback} = this.variableParts(node);
-        if (!this.colorDefinitions.has(name)) throw new Error('Unsupported color variable ' + name);
+        const variables = definitions ?? this.colorDefinitions;
+        if (!variables.has(name)) throw new Error('Unsupported variable ' + name);
         if (stack.includes(name)) throw new Error('Color variable cycle: ' + [...stack,name].join(' -> '));
-        const definition = this.colorDefinitions.get(name);
+        const definition = variables.get(name);
         if (definition === undefined) {
           if (fallback === undefined) throw new Error('Undefined color variable ' + name);
-          result.push(...this.expandColors(fallback,stack));
+          result.push(...this.expandColors(fallback,stack,definitions));
         } else {
-          const expanded = this.memo('variable:' + name, () => this.expandColors(this.colorNodes(definition),[...stack,name]).map(part=>part.toString()).join(''));
+          const expanded = this.memo((definitions ? 'value-variable:' : 'variable:') + name, () => this.expandColors(this.colorNodes(definition),[...stack,name],definitions).map(part=>part.toString()).join(''));
           result.push(...this.colorNodes(expanded));
         }
       } else {
-        if (parser.isFunctionNode(node) || parser.isSimpleBlockNode(node)) node.value = this.expandColors(node.value,stack);
+        if (parser.isFunctionNode(node) || parser.isSimpleBlockNode(node)) node.value = this.expandColors(node.value,stack,definitions);
         result.push(node);
       }
     }
@@ -157,9 +165,7 @@ export class ColorContext {
 
   colorVariables(): string {
     if (!this.concreteValues) return cssColorVariables();
-    // Keep literal aliases for authored styles that reference them.
-    return (Object.keys(COLOR_SLOTS) as (keyof typeof COLOR_SLOTS)[])
-      .map(slot => `--_${COLOR_SLOTS[slot][0]}:${this.themeColor(slot)}`).join(';');
+    return '';
   }
 
   seriesColor(index: number): string {
@@ -189,7 +195,7 @@ export class ColorContext {
 
   hostStyle(): string {
     const theme = this.themeValues;
-    if (!theme) return '';
+    if (!theme || this.concreteValues) return '';
     let style = '';
     for (const key of Object.keys(COLOR_TOKENS) as (keyof typeof COLOR_TOKENS)[]) {
       if (theme[key] !== undefined) style += `;--pele-${COLOR_TOKENS[key]}:${theme[key]}`;
@@ -202,7 +208,7 @@ export class ColorContext {
   }
 
   private get hasWeights(): boolean {
-    return this.themeValues?.titleWeight !== undefined || this.themeValues?.headingWeight !== undefined || this.themeValues?.boldWeight !== undefined;
+    return this.concreteValues || this.themeValues?.titleWeight !== undefined || this.themeValues?.headingWeight !== undefined || this.themeValues?.boldWeight !== undefined;
   }
 
   weightStyle(role: 'title' | 'heading'): number {
@@ -223,7 +229,7 @@ export class ColorContext {
   measureOptions(options: RenderOptions): RenderOptions {
     if (!this.hasWeights) return options;
     const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
-    const theme = this.themeValues!;
+    const theme = this.themeValues ?? {};
     return {...options, measurer:{width(text, size, style) {
       const weight = style & EXPLICIT_BOLD_WEIGHT ? 'bold'
         : style & INHERITED_NORMAL_WEIGHT ? style & Style.Bold ? theme.boldWeight ?? 'bold' : 'normal'

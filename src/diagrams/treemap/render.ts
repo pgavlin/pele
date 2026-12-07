@@ -1,3 +1,4 @@
+import { fontWeight, classNames, resolveStyle, rounded, seriesColor, setsFill } from '../../svg/theme.js';
 import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
@@ -5,7 +6,7 @@ import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { inkFill } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { seriesInkFill } from '../../svg/palette.js';
-import { classNames, resolveStyle, rounded, seriesColor, setsFill } from '../../svg/theme.js';
+
 import { decodeEntities } from '../../text/entities.js';
 import { layoutLabel } from '../../text/label.js';
 import { Style, defaultMeasurer } from '../../text/measurer.js';
@@ -35,9 +36,10 @@ function leafCount(roots: TreemapNode[]): number {
 }
 
 // Caps corners at a quarter of a small box's shorter side; 4px is the default radius.
-function corners(attrs: string, b: Box): string {
+function corners(attrs: string, b: Box, colorContext: ColorContext = new ColorContext()): string {
   const cap = Math.min(b.w, b.h) / 4;
-  return cap < 4 ? rounded(attrs).replace('rx:var(--_r)', `rx:min(var(--_r),${num(cap)}px)`) : rounded(attrs);
+  if (colorContext.concreteValues && cap < 4) return attrs + ` rx="${Math.min(colorContext.themeValues?.radius ?? 4,Number(num(cap)))}"`;
+  return cap < 4 ? rounded(attrs, colorContext).replace('rx:var(--_r)', `rx:min(var(--_r),${num(cap)}px)`) : rounded(attrs, colorContext);
 }
 
 function option(config: Config, key: string, fallback: number, min: number, max: number): number {
@@ -116,7 +118,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
         const baseline = y + b.header / 2 + 1;
         drawn = label?.text;
         if (label) {
-          text += `<text x="${num(x + SIDE + 2)}" y="${num(baseline + labelSize * 0.35)}" font-weight="var(--_hw)"${short ? ` font-size="${labelSize}"` : ''}${ink}${style.text}>${esc(label.text)}</text>`;
+          text += `<text x="${num(x + SIDE + 2)}" y="${num(baseline + labelSize * 0.35)}" font-weight="${fontWeight('heading', colorContext)}"${short ? ` font-size="${labelSize}"` : ''}${ink}${style.text}>${esc(label.text)}</text>`;
         }
         if (withValue && valueSize * LINE <= HEADER) {
           text += `<text class="pele-value" x="${num(x + b.w - SIDE - 2)}" y="${num(baseline + valueSize * 0.35)}" font-size="${tiny}" text-anchor="end"${ink || ` fill="${themeColor('muted', colorContext)}"`}${style.text}>${esc(value)}</text>`;
@@ -126,7 +128,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
       // sections draw no box, so their children blend into the grid.
       const tint = /[";]fill:/.test(style.shape) ? '' : ' fill-opacity="0.12"';
       const shape = b.headed
-        ? `${rect}${corners(`${tint} stroke="${color}"${style.shape}`, b)}/>`
+        ? `${rect}${corners(`${tint} stroke="${color}"${style.shape}`, b, colorContext)}/>`
         : `<rect x="${num(x)}" y="${num(y)}" width="${num(b.w)}" height="${num(b.h)}" fill="none"/>`;
       sections += `<g class="pele-node pele-section${classNames(node.classSelector ?? '')}" ${group}${tooltip(drawn)}${shape}${text}</g>`;
       continue;
@@ -153,13 +155,13 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
         text = `<text x="${cx}" y="${num(cy + label.size * 0.35)}" font-size="${num(label.size)}"${ink}${style.text}>${esc(label.text)}</text>`;
       }
     }
-    leaves += `<g class="pele-node pele-leaf${classNames(node.classSelector ?? '')}" ${group}${tooltip(label?.text)}${rect}${corners(style.shape, b)}/>${text}</g>`;
+    leaves += `<g class="pele-node pele-leaf${classNames(node.classSelector ?? '')}" ${group}${tooltip(label?.text)}${rect}${corners(style.shape, b, colorContext)}/>${text}</g>`;
   }
 
   const totalWidth = Math.ceil(Math.max(width, title.width) + 2 * pad);
   const totalHeight = Math.ceil(height + titleHeight + 2 * pad);
   const content =
-    labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
+    labelSvg(title, totalWidth / 2, pad + title.height / 2, ` class="pele-title" font-weight="${fontWeight('title', colorContext)}"`, undefined, colorContext) +
     (sections ? `<g class="pele-sections" font-size="${small}">${sections}</g>` : '') +
     (leaves ? `<g class="pele-leaves" text-anchor="middle" fill="${themeColor('background', colorContext)}">${leaves}</g>` : '');
 
