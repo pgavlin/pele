@@ -120,6 +120,14 @@ validation, precedence, and resolution are not implemented by these declarations
 
 All new types are exported by both `pele` and `pele/core`.
 
+Internally, each compilation now creates an explicit color context and passes it
+through diagram renderers and SVG helpers. Theme/concrete-value options are
+snapshotted but not resolved yet. Color-dependent attributes, shape tables,
+contrast memoization, and configured palettes belong to that context rather than
+to module-level color state. The low-level `Diagram.render` hook receives the
+context as an optional fourth argument; the ordinary `render` API is unchanged.
+Standalone internal helpers retain default CSS behavior when no context is given.
+
 ## Security
 
 Pele escapes diagram text, filters links and styles, and limits source and output size. See [Security](https://pele.run/security) for handling untrusted diagrams, displaying errors, and supplying icons.

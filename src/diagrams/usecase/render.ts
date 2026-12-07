@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
@@ -29,7 +30,9 @@ const ROW_PAD = 8;
 const FOLD = 9;
 const EXTENSION = 12;
 const PORT_GAP = 14;
-const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+function shapeAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/usecase/render.ts:SHAPE_ATTRS', () => (` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`));
+}
 
 const enum Kind {
   Actor,
@@ -149,47 +152,47 @@ function attachEnds(cedges: CEdge[], cnodes: CNode[], views: View[]): void {
 }
 
 // The hollow triangle of a generalization, with its tip at (x, y).
-function extension(x: number, y: number, dx: number, dy: number, color: string): string {
+function extension(x: number, y: number, dx: number, dy: number, color: string, colorContext: ColorContext = new ColorContext()): string {
   const bx = x - dx * EXTENSION;
   const by = y - dy * EXTENSION;
   const half = EXTENSION * 0.5;
   return `<path class="pele-marker" d="M${num(x)},${num(y)}L${num(bx - dy * half)},${num(by + dx * half)}L${num(
     bx + dy * half
-  )},${num(by - dx * half)}Z" fill="${themeColor('background')}" stroke="${color}" stroke-linejoin="round"/>`;
+  )},${num(by - dx * half)}Z" fill="${themeColor('background', colorContext)}" stroke="${color}" stroke-linejoin="round"/>`;
 }
 
 function trim(type: string): number {
   return type === 'extension' ? EXTENSION : markerTrim(type);
 }
 
-function mark(type: string, x: number, y: number, dx: number, dy: number, color: string, stroke?: string): string {
-  return type === 'extension' ? extension(x, y, dx, dy, color) : marker(type, x, y, dx, dy, color, stroke);
+function mark(type: string, x: number, y: number, dx: number, dy: number, color: string, stroke?: string, colorContext: ColorContext = new ColorContext()): string {
+  return type === 'extension' ? extension(x, y, dx, dy, color, colorContext) : marker(type, x, y, dx, dy, color, stroke);
 }
 
-function figure(view: View, icons: IconResolver | undefined): string {
+function figure(view: View, icons: IconResolver | undefined, colorContext: ColorContext = new ColorContext()): string {
   const node = view.node;
   const shape = view.style.shape;
-  const line = ` fill="none" stroke="${themeColor('border')}"${view.style.line}`;
+  const line = ` fill="none" stroke="${themeColor('border', colorContext)}"${view.style.line}`;
   let head = -21;
   let radius = 9;
   let out: string;
   if (node.actorType === 'hollow') {
     radius = 8;
     out =
-      `<circle cy="-21" r="8" fill="${themeColor('background')}" stroke="${themeColor('border')}"${shape}/>` +
-      `<path d="M-20,-9H20V0H5.5L20,15.5L12,25.5L0,12L-12,25.5L-20,15.5L-5.5,0H-20Z" fill="${themeColor('background')}" stroke="${themeColor('border')}" stroke-linejoin="round"${shape}/>`;
+      `<circle cy="-21" r="8" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${shape}/>` +
+      `<path d="M-20,-9H20V0H5.5L20,15.5L12,25.5L0,12L-12,25.5L-20,15.5L-5.5,0H-20Z" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"${shape}/>`;
   } else if (node.actorType === 'awesome') {
-    out = `<path d="M0,-30A11,11 0 1 1 0,-8A11,11 0 1 1 0,-30ZM-20,25C-20,9 -12,-3 0,-3C12,-3 20,9 20,25C20,28 18,30 15,30H-15C-18,30 -20,28 -20,25Z" fill="${themeColor('border')}"${shape}/>`;
+    out = `<path d="M0,-30A11,11 0 1 1 0,-8A11,11 0 1 1 0,-30ZM-20,25C-20,9 -12,-3 0,-3C12,-3 20,9 20,25C20,28 18,30 15,30H-15C-18,30 -20,28 -20,25Z" fill="${themeColor('border', colorContext)}"${shape}/>`;
   } else if (node.actorType === 'icon') {
     head = -14;
     radius = 12;
     out =
-      `<rect x="-22" y="-26" width="44" height="44"${rounded(SHAPE_ATTRS + shape)}/>` +
+      `<rect x="-22" y="-26" width="44" height="44"${rounded(shapeAttrs(colorContext) + shape)}/>` +
       `<svg class="pele-icon" data-icon="${escText(node.icon ?? '')}" x="-14" y="-18" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${
         icons?.(node.icon ?? '') ?? ''
       }</svg>`;
   } else {
-    out = `<circle cy="-21" r="9"${SHAPE_ATTRS}${shape}/><path d="M0,-12V10M-14,-3H14M0,10L-12,30M0,10L12,30"${line}/>`;
+    out = `<circle cy="-21" r="9"${shapeAttrs(colorContext)}${shape}/><path d="M0,-12V10M-14,-3H14M0,10L-12,30M0,10L12,30"${line}/>`;
   }
   if (node.business) {
     // The slash of a business actor: a chord across the lower right of the head.
@@ -200,13 +203,13 @@ function figure(view: View, icons: IconResolver | undefined): string {
   return out;
 }
 
-export function renderUsecase(model: UsecaseModel, config: Config, options: RenderOptions): Rendered {
-  if (!runsAcross(model.direction)) return draw(model, config, options, false);
-  return turnToFit(options, (down) => draw(model, config, options, down));
+export function renderUsecase(model: UsecaseModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (!runsAcross(model.direction)) return draw(model, config, options, false, colorContext);
+  return turnToFit(options, (down) => draw(model, config, options, down, colorContext));
 }
 
 // `turned` draws a diagram that runs across as one that runs down.
-function draw(model: UsecaseModel, config: Config, options: RenderOptions, turned: boolean): Rendered {
+function draw(model: UsecaseModel, config: Config, options: RenderOptions, turned: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const graph = buildUsecaseGraph(model);
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
@@ -223,7 +226,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
   graph.nodes.forEach((node, i) => index.set(node.id, i));
 
   for (const node of graph.nodes) {
-    const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles);
+    const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext);
     const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const fontSize = style.fontSize ?? size;
     const markdown = node.labelType === 'markdown';
@@ -351,8 +354,8 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     const id = escText(node.id);
     const textAttrs = view.style.text;
     const shape = view.style.shape;
-    const color = inkFill(view.style);
-    const muted = color || ` fill="${themeColor('muted')}"`;
+    const color = inkFill(view.style, undefined, colorContext);
+    const muted = color || ` fill="${themeColor('muted', colorContext)}"`;
     const w = view.w;
     const h = view.h;
 
@@ -360,7 +363,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const x = c.x - c.w / 2;
       const y = c.y - c.h / 2;
       if (paints(shape)) fills.push({ box: [x, y, x + c.w, y + c.h], shape });
-      const box = ` fill="${themeColor('surfaceAlt')}"${setsFill(shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${shape}`;
+      const box = ` fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${shape}`;
       const titleAttrs = ` class="pele-cluster-label"${muted}${textAttrs}`;
       let body: string;
       if (node.boundaryType === 'package') {
@@ -386,8 +389,8 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       const top = -h / 2;
       const stereotypeY = top + FIGURE_H + FIGURE_GAP + view.stereotype.height / 2;
       body =
-        `<g class="pele-actor-figure" transform="translate(0,${num(top + FIGURE_H / 2)})">${figure(view, icons)}</g>` +
-        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="${themeColor('muted')}"`, icons) +
+        `<g class="pele-actor-figure" transform="translate(0,${num(top + FIGURE_H / 2)})">${figure(view, icons, colorContext)}</g>` +
+        labelSvg(view.stereotype, 0, stereotypeY, ` class="pele-stereotype" font-size="${tiny}" fill="${themeColor('muted', colorContext)}"`, icons) +
         labelSvg(view.label, 0, h / 2 - view.label.height / 2, ` class="pele-label"${textAttrs}`, icons);
     } else if (view.kind === Kind.Json) {
       kind = 'pele-json';
@@ -404,8 +407,8 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
         y += rowH;
       }
       body =
-        `<rect x="${num(x0)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(SHAPE_ATTRS + shape)}/>` +
-        `<path class="pele-json-lines" d="${lines}" fill="none" stroke="${themeColor('border')}"${view.style.line}/>` +
+        `<rect x="${num(x0)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape)}/>` +
+        `<path class="pele-json-lines" d="${lines}" fill="none" stroke="${themeColor('border', colorContext)}"${view.style.line}/>` +
         labelSvg(view.label, 0, -h / 2 + view.headH / 2, ` class="pele-label" font-weight="var(--_hw)"${color}${textAttrs}`, icons) +
         `<g font-size="${small}">${cells}</g>`;
     } else {
@@ -413,24 +416,24 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       let outline: string;
       if (view.kind === Kind.Ellipse) {
         kind = 'pele-usecase';
-        outline = `<ellipse rx="${num(w / 2)}" ry="${num(h / 2)}"${SHAPE_ATTRS}${shape}/>`;
+        outline = `<ellipse rx="${num(w / 2)}" ry="${num(h / 2)}"${shapeAttrs(colorContext)}${shape}/>`;
         if (node.business) {
           // The slash of a business use case, cutting off the right end of the oval beside the text.
           const from = w / 2 - 15;
           const to = w / 2 - 5;
           const arc = (at: number): number => (h / 2) * Math.sqrt(1 - (at / (w / 2)) ** 2);
-          outline += `<path class="pele-business" d="M${num(from)},${num(arc(from))}L${num(to)},${num(-arc(to))}" fill="none" stroke="${themeColor('border')}"${view.style.line}/>`;
+          outline += `<path class="pele-business" d="M${num(from)},${num(arc(from))}L${num(to)},${num(-arc(to))}" fill="none" stroke="${themeColor('border', colorContext)}"${view.style.line}/>`;
         }
       } else if (node.shape === 'note') {
         kind = 'pele-note';
         const r = w / 2;
         const b = h / 2;
         outline =
-          `<path d="M${num(-r)},${num(-b)}H${num(r - FOLD)}L${num(r)},${num(FOLD - b)}V${num(b)}H${num(-r)}Z" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}" stroke-linejoin="round"${shape}/>` +
-          `<path d="M${num(r - FOLD)},${num(-b)}V${num(FOLD - b)}H${num(r)}" fill="none" stroke="${themeColor('border')}" stroke-linejoin="round"${view.style.line}/>`;
+          `<path d="M${num(-r)},${num(-b)}H${num(r - FOLD)}L${num(r)},${num(FOLD - b)}V${num(b)}H${num(-r)}Z" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"${shape}/>` +
+          `<path d="M${num(r - FOLD)},${num(-b)}V${num(FOLD - b)}H${num(r)}" fill="none" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"${view.style.line}/>`;
       } else {
         kind = 'pele-usecase';
-        outline = `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(SHAPE_ATTRS + shape)}/>`;
+        outline = `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(shapeAttrs(colorContext) + shape)}/>`;
       }
       body =
         outline +
@@ -460,7 +463,7 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     const ce = cedges[i];
     const edge = drawn[i];
     const label = edgeLabels[i];
-    const style = edge.style.length > 0 || edge.cssCompiledStyles.length > 0 ? resolveStyle(edge.cssCompiledStyles.concat(edge.style)) : undefined;
+    const style = edge.style.length > 0 || edge.cssCompiledStyles.length > 0 ? resolveStyle(edge.cssCompiledStyles.concat(edge.style), colorContext) : undefined;
     const startType = edge.arrowTypeStart;
     const endType = edge.arrowTypeEnd;
     let path: EdgePath;
@@ -509,25 +512,25 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
       path = routePath(ce.route, undefined, trim(startType), trim(endType));
     }
     const under = fillUnder(path.d, [path.sx, path.sy, path.ex, path.ey], fills, path.tokens);
-    const over = under ? edgeInk(under, style?.line) : under;
-    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line'));
+    const over = under ? edgeInk(under, style?.line, colorContext) : under;
+    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line', colorContext));
     if (over === '') {
-      const bg = themeColor('background');
-      casings += casing(path.d, mark(startType, path.sx, path.sy, path.sdx, path.sdy, bg, bg) + mark(endType, path.ex, path.ey, path.edx, path.edy, bg, bg), style?.line);
+      const bg = themeColor('background', colorContext);
+      casings += casing(path.d, mark(startType, path.sx, path.sy, path.sdx, path.sdy, bg, bg, colorContext) + mark(endType, path.ex, path.ey, path.edx, path.edy, bg, bg, colorContext), style?.line);
     }
     // Mermaid animates these dashes. A still picture keeps the dashes.
     const dashes = edge.internal ? '2 3' : edge.pattern === 'dotted' ? '5 4' : edge.animate ? '9 5' : '';
-    const marks = mark(startType, path.sx, path.sy, path.sdx, path.sdy, color) + mark(endType, path.ex, path.ey, path.edx, path.edy, color);
+    const marks = mark(startType, path.sx, path.sy, path.sdx, path.sdy, color, undefined, colorContext) + mark(endType, path.ex, path.ey, path.edx, path.edy, color, undefined, colorContext);
     edgesOut +=
       `<g class="pele-edge pele-${edge.relationshipType}${classNames(edge.classes.replace(/^default relationship relationship-\S+\s?/, ''))}" data-id="${escText(edge.id)}"${over ? ` stroke="${over}"` : ''}${style?.line ?? ''}>` +
       `<path d="${path.d}"${dashes ? ` stroke-dasharray="${dashes}"` : ''}/>` +
-      (under && over ? hollowOn(marks, under) : marks) +
+      (under && over ? hollowOn(marks, under, colorContext) : marks) +
       '</g>';
     if (label.width > 0) {
       const x = ce.labelX;
       const y = ce.labelY;
       const semantic = edge.relationshipType === 'include' || edge.relationshipType === 'extend';
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, (semantic ? ` fill="${themeColor('muted')}"` : '') + (style?.text ?? ''), icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, (semantic ? ` fill="${themeColor('muted', colorContext)}"` : '') + (style?.text ?? ''), icons, colorContext);
     }
   }
 
@@ -540,10 +543,10 @@ function draw(model: UsecaseModel, config: Config, options: RenderOptions, turne
     model,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
 
   return { svg, width, height, links: [] };

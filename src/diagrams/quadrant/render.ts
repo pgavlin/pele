@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -38,7 +39,7 @@ function hex(color: string): string {
   return color.startsWith('#') ? color : '#' + color;
 }
 
-export function renderQuadrant(model: QuadrantModel, config: Config, options: RenderOptions): Rendered {
+export function renderQuadrant(model: QuadrantModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const titleSize = textSize(config, 'titleFontSize', size);
   const quadrantSize = textSize(config, 'quadrantLabelFontSize', size);
@@ -111,7 +112,7 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
     quadrants +=
       `<g class="pele-quadrant" data-id="${k + 1}">` +
       `<rect x="${num(x)}" y="${num(y)}" width="${num(tileW)}" height="${num(tileH)}"${ROUNDED}/>` +
-      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="${themeColor('foreground')}" stroke="none"`) +
+      labelSvg(text, cx, cy, ` class="pele-label"${sizeAttr(quadrantSize, size)} fill="${themeColor('foreground', colorContext)}" stroke="none"`) +
       '</g>';
   }
 
@@ -132,7 +133,7 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
 
   const radius = length(config, 'pointRadius', 5, 200);
   const textPad = length(config, 'pointTextPadding', 5, 200);
-  const fill = seriesColor(0);
+  const fill = seriesColor(0, colorContext);
   const dots: Dot[] = [];
   const circles: string[] = [];
   for (const point of model.points) {
@@ -160,7 +161,7 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
     circles.push(
       `<circle class="pele-point${classNames(point.className)}" data-id="${escText(point.text.text)}" cx="${num(cx)}" cy="${num(cy)}" r="${num(r)}"${
         strokeWidth && !strokeColor ? ` stroke="${fill}"` : ''
-      }${resolveStyle(styles).shape}/>`
+      }${resolveStyle(styles, colorContext).shape}/>`
     );
   }
 
@@ -205,15 +206,15 @@ export function renderQuadrant(model: QuadrantModel, config: Config, options: Re
   // Mermaid puts each new point under the ones before it.
   const content =
     labelSvg(title, width / 2, titlePad / 2 + title.height / 2, ` class="pele-title"${sizeAttr(titleSize, size)} font-weight="var(--_tw)"`) +
-    `<g class="pele-quadrants" fill="${themeColor('surface')}" stroke="${themeColor('border')}">${quadrants}</g>` +
-    (axes ? `<g class="pele-axis-labels" font-size="${xAxisSize}" fill="${themeColor('muted')}">${axes}</g>` : '') +
+    `<g class="pele-quadrants" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}">${quadrants}</g>` +
+    (axes ? `<g class="pele-axis-labels" font-size="${xAxisSize}" fill="${themeColor('muted', colorContext)}">${axes}</g>` : '') +
     (dots.length > 0
       ? `<g class="pele-points" fill="${fill}">${circles.reverse().join('')}</g>` +
         `<g class="pele-point-labels" font-size="${pointSize}">${labels}</g>`
       : '');
 
   return {
-    svg: svgDocument('quadrantChart', width, height, size, options, model, content),
+    svg: svgDocument('quadrantChart', width, height, size, options, model, content, colorContext),
     width,
     height,
     links: [],

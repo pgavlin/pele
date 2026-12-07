@@ -3,6 +3,7 @@ import { isRecord, type Config } from '../preprocess.js';
 import { esc } from './builder.js';
 import { ink, plainColor } from './ink.js';
 import { inputColor } from './colors.js';
+import { ColorContext } from './color-context.js';
 
 // Mermaid's palette theme variables, which set a diagram's own series colors. `first` is the
 // number of the variable for the first series. Mindmap branches start at cScale1, as cScale0
@@ -102,7 +103,7 @@ const NONE: Palette = { style: '', inks: [] };
 
 // The --pele-series-* declarations for the palette a diagram's theme variables set. An entry
 // that isn't a usable color leaves its series in the theme's color.
-export function palette(type: DiagramType, config: Config): Palette {
+export function palette(type: DiagramType, config: Config, colorContext: ColorContext = new ColorContext()): Palette {
   const found = entries(type, record(config.themeVariables));
   if (found === undefined || found.list.length === 0) return NONE;
   const { list, repeat } = found;
@@ -112,29 +113,17 @@ export function palette(type: DiagramType, config: Config): Palette {
     if (!repeat && i >= list.length) break;
     const accepted = safeColor(list[i % list.length]);
     if (accepted === undefined) continue;
-    const color = inputColor(accepted);
+    const color = inputColor(accepted, colorContext);
     style += `;--pele-series-${i + 1}:${color}`;
-    inks[i] = ink(`;fill:${color}`);
+    inks[i] = ink(`;fill:${color}`, undefined, colorContext);
   }
   return style === '' ? NONE : { style: esc(style), inks };
 }
 
-let current = NONE;
-
-export function withPalette<T>(next: Palette, run: () => T): T {
-  const outer = current;
-  current = next;
-  try {
-    return run();
-  } finally {
-    current = outer;
-  }
-}
-
-export const paletteStyle = (): string => current.style;
+export const paletteStyle = (colors = new ColorContext()): string => colors.palette.style;
 
 // A fill for a label on the series color, when the palette sets one that needs it.
-export function seriesInkFill(index: number): string {
-  const color = current.inks[((index % SLOTS) + SLOTS) % SLOTS];
+export function seriesInkFill(index: number, colors = new ColorContext()): string {
+  const color = colors.palette.inks[((index % SLOTS) + SLOTS) % SLOTS];
   return color ? ` fill="${color}"` : '';
 }

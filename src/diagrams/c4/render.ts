@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
 import { PeleError } from '../../errors.js';
@@ -28,12 +29,12 @@ const SLIDE = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
 // Above this many box comparisons, labels stay at the middle and lines are not steered around shapes.
 const CARE_BUDGET = 2000000;
 
-function userStyle(fill: string | undefined, stroke: string | undefined, color: string | undefined): ResolvedStyle {
+function userStyle(fill: string | undefined, stroke: string | undefined, color: string | undefined, colorContext: ColorContext = new ColorContext()): ResolvedStyle {
   const declarations: string[] = [];
   if (fill) declarations.push('fill:' + fill);
   if (stroke) declarations.push('stroke:' + stroke);
   if (color) declarations.push('color:' + color);
-  return resolveStyle(declarations);
+  return resolveStyle(declarations, colorContext);
 }
 
 function link(body: string, url: string | undefined, id: string, links: LinkInfo[], options: RenderOptions): string {
@@ -42,19 +43,19 @@ function link(body: string, url: string | undefined, id: string, links: LinkInfo
   return linked(body, sanitizeUrl(url.includes('\u00b6\u00df') ? url.replace(/\ufb02\u00b0\u00b0?/g, '#').replace(/\u00b6\u00df/g, ';') : url), id, links, options);
 }
 
-export function renderC4(db: C4Db, _config: Config, options: RenderOptions): Rendered {
+export function renderC4(db: C4Db, _config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   return tighten(options, (tight) => {
-    if (!tight) return draw(db, _config, options, false)[0];
-    let [best, squeezed] = draw(db, _config, options, true, NARROW_GAP);
+    if (!tight) return draw(db, _config, options, false, undefined, colorContext)[0];
+    let [best, squeezed] = draw(db, _config, options, true, NARROW_GAP, colorContext);
     for (let gap = NARROW_GAP + WIDEN; squeezed > 0 && gap <= NARROW_GAP + 3 * WIDEN; gap += WIDEN) {
-      const [wider, left] = draw(db, _config, options, true, gap);
+      const [wider, left] = draw(db, _config, options, true, gap, colorContext);
       if (left < squeezed) [best, squeezed] = [wider, left];
     }
     return best;
   });
 }
 
-function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean, gap = NARROW_GAP): [Rendered, number] {
+function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean, gap = NARROW_GAP, colorContext: ColorContext = new ColorContext()): [Rendered, number] {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.8125);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -121,7 +122,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
   const fills: Fill[] = [];
   for (const group of order) {
     if (group === root) continue;
-    const shape = userStyle(group.boundary.bgColor, undefined, undefined).shape;
+    const shape = userStyle(group.boundary.bgColor, undefined, undefined, colorContext).shape;
     if (paints(shape)) fills.push({ box: [group.x, group.y, group.x + group.w, group.y + group.h], shape });
   }
   const lanes = new Lanes();
@@ -129,7 +130,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
   const routes = db.rels.map((rel, index) => {
     const a = ends[index * 2];
     const b = ends[index * 2 + 1];
-    const style = userStyle(undefined, rel.lineColor, undefined);
+    const style = userStyle(undefined, rel.lineColor, undefined, colorContext);
     const startArrow = rel.type === 'birel' || rel.type === 'rel_b';
     const endArrow = rel.type !== 'rel_b';
     const reverse = a !== b && pairs.get(b)?.has(a) === true;
@@ -137,9 +138,9 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     grow(Math.min(r.x0, r.x1), Math.min(r.y0, r.y1), Math.max(r.x0, r.x1), Math.max(r.y0, r.y1));
     if (startArrow && careful) taken.push(r.sx - ARROW, r.sy - ARROW, r.sx + ARROW, r.sy + ARROW);
     if (endArrow && careful) taken.push(r.ex - ARROW, r.ey - ARROW, r.ex + ARROW, r.ey + ARROW);
-    const over = overFills(r.d, [r.sx, r.sy, r.ex, r.ey], fills, style.line);
-    const color = over || (style.stroke ? esc(style.stroke) : themeColor('line'));
-    if (over === '') casings += edgeCasing(r, startArrow ? 'arrow_point' : 'none', endArrow ? 'arrow_point' : 'none', style.line);
+    const over = overFills(r.d, [r.sx, r.sy, r.ex, r.ey], fills, style.line, undefined, colorContext);
+    const color = over || (style.stroke ? esc(style.stroke) : themeColor('line', colorContext));
+    if (over === '') casings += edgeCasing(r, startArrow ? 'arrow_point' : 'none', endArrow ? 'arrow_point' : 'none', style.line, undefined, colorContext);
     edgesOut +=
       `<g class="pele-edge" data-id="${escText(rel.from + '-' + rel.to)}"${over ? ` stroke="${over}"` : ''}${style.line}><path d="${r.d}"/>` +
       (startArrow ? marker('arrow_point', r.sx, r.sy, r.sdx, r.sdy, color) : '') +
@@ -170,7 +171,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
   db.rels.forEach((rel, index) => {
     const r = routes[index];
     const id = rel.from + '-' + rel.to;
-    const style = userStyle(undefined, undefined, rel.textColor);
+    const style = userStyle(undefined, undefined, rel.textColor, colorContext);
     const text = (db.c4Type === 'C4Dynamic' ? index + 1 + ': ' : '') + rel.label;
     const label = layoutLabel(text, false, measurer, small, r.room);
     const techn = layoutLabel(rel.techn ? `[${rel.techn}]` : undefined, false, measurer, small, r.room, Style.Italic);
@@ -215,10 +216,10 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     labelsOut +=
       `<g class="pele-edge-label" data-id="${escText(id)}">` +
       (rel.descr ? `<title>${escText(rel.descr)}</title>` : '') +
-      `<rect x="${num(cx - lw / 2)}" y="${num(top)}" width="${num(lw)}" height="${num(lh)}" rx="3" fill="${themeColor('background')}"/>` +
+      `<rect x="${num(cx - lw / 2)}" y="${num(top)}" width="${num(lw)}" height="${num(lh)}" rx="3" fill="${themeColor('background', colorContext)}"/>` +
       link(
         labelSvg(label, cx, top + label.height / 2, style.text) +
-          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="${themeColor('muted')}"${style.text}`),
+          labelSvg(techn, cx, top + label.height + techn.height / 2, ` class="pele-c4-techn" fill="${themeColor('muted', colorContext)}"${style.text}`),
         rel.link,
         id,
         links,
@@ -232,11 +233,11 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
   for (const group of order) {
     if (group !== root) {
       const boundary = group.boundary;
-      const style = userStyle(boundary.bgColor, boundary.borderColor, boundary.fontColor);
+      const style = userStyle(boundary.bgColor, boundary.borderColor, boundary.fontColor, colorContext);
       const x = group.x + group.headX;
       let y = group.y + HEAD_TOP;
-      const color = inkFill(style) + style.text;
-      const muted = inkFill(style, themeColor('muted')) + style.text;
+      const color = inkFill(style, undefined, colorContext) + style.text;
+      const muted = inkFill(style, themeColor('muted', colorContext), colorContext) + style.text;
       let text = leftLabelSvg(group.labels[0], x, y, ` class="pele-cluster-label" font-weight="var(--_hw)"${color}`);
       y += group.labels[0].height;
       text += leftLabelSvg(group.labels[1], x, y, ` class="pele-c4-type" font-size="${small}"${muted}`);
@@ -244,7 +245,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
       text += leftLabelSvg(group.labels[2], x, y, ` class="pele-c4-descr" font-size="${small}"${muted}`);
       clusters +=
         `<g class="pele-cluster pele-c4-${boundary.nodeType ? 'node' : 'boundary'}" data-id="${escText(boundary.alias)}">` +
-        `<rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.w)}" height="${num(group.h)}" fill="none" stroke="${themeColor('border')}"${
+        `<rect x="${num(group.x)}" y="${num(group.y)}" width="${num(group.w)}" height="${num(group.h)}" fill="none" stroke="${themeColor('border', colorContext)}"${
           boundary.nodeType ? '' : ' stroke-dasharray="6 4"'
         }${rounded(style.shape)}/>` +
         link(text, boundary.link, boundary.alias, links, options) +
@@ -253,13 +254,13 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     for (const node of group.nodes) {
       const shape = node.shape;
       const external = shape.kind.startsWith('external');
-      const style = userStyle(shape.bgColor, shape.borderColor, shape.fontColor);
-      const stroke = ` stroke="${themeColor('border')}"` + (external ? ' stroke-dasharray="4 3"' : '');
+      const style = userStyle(shape.bgColor, shape.borderColor, shape.fontColor, colorContext);
+      const stroke = ` stroke="${themeColor('border', colorContext)}"` + (external ? ' stroke-dasharray="4 3"' : '');
       const { w, h, form, labels } = node;
       const dx = form === 'h-cyl' ? -queueRx(h) / 2 : 0;
       const dy = form === 'person' ? HEAD / 2 : form === 'cyl' ? cylRy(w) / 2 : 0;
-      const color = inkFill(style) + style.text;
-      const muted = inkFill(style, themeColor('muted')) + style.text;
+      const color = inkFill(style, undefined, colorContext) + style.text;
+      const muted = inkFill(style, themeColor('muted', colorContext), colorContext) + style.text;
       let y = dy - node.textH / 2;
       let text = labelSvg(labels[0], dx, y + labels[0].height / 2, ` class="pele-c4-type" font-size="${small - 1}"${muted}`);
       y += labels[0].height;
@@ -273,7 +274,7 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
           shape.alias
         )}" transform="translate(${num(node.x + w / 2)},${num(node.y + h / 2)})">` +
         link(
-          drawShape(form, w, h, ` fill="var(${external ? '--_bg' : '--_s'})"${stroke}${style.shape}`, stroke + style.line) + text,
+          drawShape(form, w, h, ` fill="${themeColor(external ? 'background' : 'surface', colorContext)}"${stroke}${style.shape}`, stroke + style.line, colorContext) + text,
           shape.link,
           shape.alias,
           links,
@@ -301,11 +302,11 @@ function draw(db: C4Db, _config: Config, options: RenderOptions, tight: boolean,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       `<g transform="translate(${num(ox)},${num(oy)})">` +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (nodesOut ? `<g class="pele-nodes">${nodesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
-      '</g>'
+      '</g>', colorContext
   );
   return [{ svg, width, height, links }, lanes.squeezed];
 }

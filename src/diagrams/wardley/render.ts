@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num, sharedStyle, spanStyle, textStyle } from '../../svg/builder.js';
@@ -21,8 +22,12 @@ const PIPELINE_PAD = 15;
 const FORCE_WIDTH = 60;
 const FORCE_HEIGHT = 30;
 const FORCE_HEAD = 20;
-const ACCENT = themeColor('accent');
-const LINE = themeColor('line');
+function accentColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/wardley/render.ts:ACCENT', () => (themeColor('accent', colorContext)));
+}
+function lineColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/wardley/render.ts:LINE', () => (themeColor('line', colorContext)));
+}
 
 interface Placed {
   x: number;
@@ -62,12 +67,12 @@ function dimension(config: Config, given: number | undefined, key: string, fallb
   return clamp(value, 200, 10000) - 2 * CANVAS_MARGIN;
 }
 
-export function renderWardley(model: WardleyModel, config: Config, options: RenderOptions): Rendered {
+export function renderWardley(model: WardleyModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const natural = dimension(config, model.size?.width, 'width', 900);
-  return fitWidth(options, natural, 160, (plotW, tight) => draw(model, config, options, plotW, natural, tight));
+  return fitWidth(options, natural, 160, (plotW, tight) => draw(model, config, options, plotW, natural, tight, colorContext));
 }
 
-function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW: number, naturalW: number, tight: boolean): Rendered {
+function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW: number, naturalW: number, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.8125);
   const tiny = Math.round(size * 0.6875);
@@ -112,19 +117,19 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     const end = custom ? clamp(boundaries[index], 0, 1) : (index + 1) / stages.length;
     previous = end;
     if (index > 0) {
-      frame += `<path class="pele-wardley-stage" d="M${num(start * plotW)},0V${num(plotH)}" stroke="${themeColor('border')}" stroke-dasharray="4 4"/>`;
+      frame += `<path class="pele-wardley-stage" d="M${num(start * plotW)},0V${num(plotH)}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="4 4"/>`;
     }
     const label = text(stage, small, Math.max(48, Math.abs(end - start) * plotW - 12));
-    stageLabels += centered(label, ((start + end) / 2) * plotW, plotH + 8 + label.height / 2, ` class="pele-wardley-stage-label" font-size="${small}" fill="${themeColor('muted')}"`);
+    stageLabels += centered(label, ((start + end) / 2) * plotW, plotH + 8 + label.height / 2, ` class="pele-wardley-stage-label" font-size="${small}" fill="${themeColor('muted', colorContext)}"`);
     stageBottom = Math.max(stageBottom, plotH + 8 + label.height);
   });
   if (showGrid) {
     for (let i = 1; i < 4; i++) {
       frame +=
-        `<path class="pele-wardley-grid" d="M${num((plotW * i) / 4)},0V${num(plotH)}M0,${num((plotH * i) / 4)}H${num(plotW)}" stroke="${themeColor('border')}" stroke-dasharray="2 6"/>`;
+        `<path class="pele-wardley-grid" d="M${num((plotW * i) / 4)},0V${num(plotH)}M0,${num((plotH * i) / 4)}H${num(plotW)}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="2 6"/>`;
     }
   }
-  frame += `<path class="pele-wardley-axis" d="M0,0V${num(plotH)}H${num(plotW)}" stroke="${LINE}"/>`;
+  frame += `<path class="pele-wardley-axis" d="M0,0V${num(plotH)}H${num(plotW)}" stroke="${lineColor(colorContext)}"/>`;
   const xTitle = text(model.axes.xLabel ?? 'Evolution', small);
   const yTitle = text(model.axes.yLabel ?? 'Visibility', small);
   const axisAttrs = ` class="pele-wardley-axis-label" font-size="${small}" font-weight="var(--_hw)"`;
@@ -163,8 +168,8 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       `<g class="pele-wardley-pipeline" data-id="${escText(pipeline.nodeId)}">` +
       `<rect x="${num(left - PIPELINE_PAD)}" y="${num(top)}" width="${num(right - left + 2 * PIPELINE_PAD)}" height="${num(
         4 * R
-      )}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
-      (parts.length > 1 ? `<path d="M${num(left)},${num(y)}H${num(right)}" stroke="${LINE}" stroke-dasharray="4 4"/>` : '') +
+      )}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
+      (parts.length > 1 ? `<path d="M${num(left)},${num(y)}H${num(right)}" stroke="${lineColor(colorContext)}" stroke-dasharray="4 4"/>` : '') +
       '</g>';
   }
 
@@ -212,12 +217,12 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     let y2 = to.y - uy * end;
     let heads = '';
     if (link.flow === 'forward' || link.flow === 'bidirectional') {
-      heads += marker('arrow_point', x2, y2, ux, uy, LINE);
+      heads += marker('arrow_point', x2, y2, ux, uy, lineColor(colorContext));
       x2 -= ux * markerTrim('arrow_point');
       y2 -= uy * markerTrim('arrow_point');
     }
     if (link.flow === 'backward' || link.flow === 'bidirectional') {
-      heads += marker('arrow_point', x1, y1, -ux, -uy, LINE);
+      heads += marker('arrow_point', x1, y1, -ux, -uy, lineColor(colorContext));
       x1 += ux * markerTrim('arrow_point');
       y1 += uy * markerTrim('arrow_point');
     }
@@ -229,11 +234,11 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       const px = uy * side;
       const py = -ux * side;
       const away = 5 + (Math.abs(px) * label.width) / 2 + (Math.abs(py) * label.height) / 2;
-      caption = centered(label, (from.x + to.x) / 2 + px * away, (from.y + to.y) / 2 + py * away, ` class="pele-edge-label" font-size="${tiny + 1}" fill="${themeColor('muted')}"`);
+      caption = centered(label, (from.x + to.x) / 2 + px * away, (from.y + to.y) / 2 + py * away, ` class="pele-edge-label" font-size="${tiny + 1}" fill="${themeColor('muted', colorContext)}"`);
     }
     links +=
       `<g class="pele-edge${link.dashed ? ' pele-wardley-dashed' : ''}" data-id="${escText(link.source)}-${escText(link.target)}">` +
-      `<path d="M${num(x1)},${num(y1)}L${num(x2)},${num(y2)}" stroke="${LINE}"${link.dashed ? ' stroke-dasharray="6 6"' : ''}/>` +
+      `<path d="M${num(x1)},${num(y1)}L${num(x2)},${num(y2)}" stroke="${lineColor(colorContext)}"${link.dashed ? ' stroke-dasharray="6 6"' : ''}/>` +
       heads +
       caption +
       '</g>';
@@ -259,12 +264,12 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       arrow =
         `<path d="M${num(origin.x + ux * start)},${num(origin.y + uy * start)}L${num(ex - ux * markerTrim('arrow_point'))},${num(
           ey - uy * markerTrim('arrow_point')
-        )}" stroke="${ACCENT}" stroke-dasharray="4 4"/>` + marker('arrow_point', ex, ey, ux, uy, ACCENT);
+        )}" stroke="${accentColor(colorContext)}" stroke-dasharray="4 4"/>` + marker('arrow_point', ex, ey, ux, uy, accentColor(colorContext));
     }
     grow(tx - R, ty - R, tx + R, ty + R);
     trends +=
       `<g class="pele-wardley-trend" data-id="${escText(trend.nodeId)}">${arrow}` +
-      `<circle cx="${num(tx)}" cy="${num(ty)}" r="${R}" fill="${themeColor('background')}" stroke="${ACCENT}"/></g>`;
+      `<circle cx="${num(tx)}" cy="${num(ty)}" r="${R}" fill="${themeColor('background', colorContext)}" stroke="${accentColor(colorContext)}"/></g>`;
   }
 
   let nodes = '';
@@ -277,24 +282,24 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     const strategy = node.sourceStrategy;
     let shape = '';
     if (strategy) {
-      const fill = strategy === 'outsource' ? themeColor('muted') : strategy === 'buy' ? themeColor('surfaceAlt') : strategy === 'build' ? themeColor('surface') : themeColor('background');
-      shape += `<circle class="pele-wardley-${strategy}" cx="${num(x)}" cy="${num(y)}" r="${2 * R}" fill="${fill}" stroke="${LINE}"/>`;
+      const fill = strategy === 'outsource' ? themeColor('muted', colorContext) : strategy === 'buy' ? themeColor('surfaceAlt', colorContext) : strategy === 'build' ? themeColor('surface', colorContext) : themeColor('background', colorContext);
+      shape += `<circle class="pele-wardley-${strategy}" cx="${num(x)}" cy="${num(y)}" r="${2 * R}" fill="${fill}" stroke="${lineColor(colorContext)}"/>`;
     }
     if (strategy === 'market') {
       const bx = tri * Math.cos(Math.PI / 6);
       const by = y + tri * Math.sin(Math.PI / 6);
-      shape += `<path d="M${num(x)},${num(y - tri)}L${num(x - bx)},${num(by)}H${num(x + bx)}Z" fill="none" stroke="${LINE}"/>`;
+      shape += `<path d="M${num(x)},${num(y - tri)}L${num(x - bx)},${num(by)}H${num(x + bx)}Z" fill="none" stroke="${lineColor(colorContext)}"/>`;
       for (const [cx, cy] of [[x, y - tri], [x - bx, by], [x + bx, by]]) {
-        shape += `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(dot)}" fill="${themeColor('background')}" stroke="${LINE}"/>`;
+        shape += `<circle cx="${num(cx)}" cy="${num(cy)}" r="${num(dot)}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>`;
       }
     } else if (node.isPipelineParent) {
-      shape += `<rect x="${num(x - SQUARE / 2)}" y="${num(y - SQUARE / 2)}" width="${SQUARE}" height="${SQUARE}" fill="${themeColor('background')}" stroke="${LINE}"/>`;
+      shape += `<rect x="${num(x - SQUARE / 2)}" y="${num(y - SQUARE / 2)}" width="${SQUARE}" height="${SQUARE}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>`;
     } else if (!anchor) {
-      shape += `<circle cx="${num(x)}" cy="${num(y)}" r="${R}" fill="${themeColor('background')}" stroke="${LINE}"/>`;
+      shape += `<circle cx="${num(x)}" cy="${num(y)}" r="${R}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>`;
     }
     if (node.inertia === true) {
       const offset = (node.isPipelineParent ? SQUARE / 2 : R) + 10 + (strategy ? R + 4 : 0);
-      shape += `<rect class="pele-wardley-inertia" x="${num(x + offset)}" y="${num(y - R)}" width="4" height="${2 * R}" fill="${LINE}"/>`;
+      shape += `<rect class="pele-wardley-inertia" x="${num(x + offset)}" y="${num(y - R)}" width="4" height="${2 * R}" fill="${lineColor(colorContext)}"/>`;
     }
     const ox = node.labelOffsetX === undefined ? undefined : clamp(node.labelOffsetX, -5000, 5000);
     const oy = node.labelOffsetY === undefined ? undefined : clamp(node.labelOffsetY, -5000, 5000);
@@ -334,7 +339,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
       const y = projectY(coordinate.y);
       const r = Math.max(10, label.width / 2 + 4);
       grow(x - r, y - r, x + r, y + r);
-      marks += `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${themeColor('background')}" stroke="${LINE}"/>` + labelSvg(label, x, y, ` font-size="${tiny}" font-weight="var(--_hw)"`);
+      marks += `<circle cx="${num(x)}" cy="${num(y)}" r="${num(r)}" fill="${themeColor('background', colorContext)}" stroke="${lineColor(colorContext)}"/>` + labelSvg(label, x, y, ` font-size="${tiny}" font-weight="var(--_hw)"`);
     }
     annotations += `<g class="pele-wardley-annotation" data-id="${escText(String(annotation.number))}">${marks}</g>`;
   }
@@ -363,7 +368,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     annotations +=
       `<g class="pele-wardley-annotations"><rect x="${num(bx)}" y="${num(by)}" width="${num(width)}" height="${num(
         height
-      )}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>${rows}</g>`;
+      )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>${rows}</g>`;
   }
 
   let notes = '';
@@ -385,7 +390,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     grow(x, y - half - 8, x + FORCE_WIDTH, y + half + 8);
     forces +=
       `<g class="pele-wardley-${forward ? 'accelerator' : 'deaccelerator'}" data-id="${escText(name)}">` +
-      `<path d="${d}" fill="${themeColor('surface')}" stroke="${LINE}"/>` +
+      `<path d="${d}" fill="${themeColor('surface', colorContext)}" stroke="${lineColor(colorContext)}"/>` +
       centered(text(name, tiny + 1, 160, Style.Bold), x + FORCE_WIDTH / 2, y + half + 8 + 12, ` font-size="${tiny + 1}" font-weight="var(--_hw)"`) +
       '</g>';
   };
@@ -416,7 +421,7 @@ function draw(model: WardleyModel, config: Config, options: RenderOptions, plotW
     '</g>';
 
   return {
-    svg: svgDocument('wardley', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('wardley', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

@@ -1,4 +1,5 @@
 import { num } from './number.js';
+import { ColorContext } from './color-context.js';
 
 const SLOTS = {
   background: ['bg', 'bg', '#fff'],
@@ -14,7 +15,8 @@ const SLOTS = {
 export type ColorSlot = keyof typeof SLOTS | 'critical' | 'foregroundOnLight' | 'foregroundOnDark';
 
 // Expression construction only. Theme resolution and concrete emission are separate work.
-export function themeColor(slot: ColorSlot): string {
+export function themeColor(slot: ColorSlot, colors = new ColorContext()): string { return colors.themeColor(slot); }
+export function cssColor(slot: ColorSlot): string {
   switch (slot) {
     case 'critical': return 'var(--pele-critical,#e45756)';
     case 'foregroundOnLight': return 'var(--pele-fg-on-light,#1f1f1f)';
@@ -25,22 +27,25 @@ export function themeColor(slot: ColorSlot): string {
 
 // Already accepted Mermaid-input values, including paint keywords and expressions.
 // This boundary neither validates nor normalizes them in the CSS-dependent path.
-export function inputColor(value: string): string {
-  return value;
+export function inputColor(value: string, colors = new ColorContext()): string {
+  return colors.inputColor(value);
 }
 
-export function colorVariables(): string {
+export function colorVariables(colors = new ColorContext()): string { return colors.colorVariables(); }
+export function cssColorVariables(): string {
   return Object.values(SLOTS).map(([alias, name, fallback]) => `--_${alias}:var(--pele-${name},${fallback})`).join(';');
 }
 
 const SERIES = ['#4c78a8', '#f58518', '#54a24b', '#e45756', '#72b7b2', '#eeca3b', '#b279a2', '#9d755d'];
 
-export function seriesColor(index: number): string {
+export function seriesColor(index: number, colors = new ColorContext()): string { return colors.seriesColor(index); }
+export function cssSeriesColor(index: number): string {
   const k = ((index % 8) + 8) % 8;
   return `var(--pele-series-${k + 1},${SERIES[k]})`;
 }
 
 // Percentage of the first color, with the existing coordinate-number serialization.
-export function mixSrgb(first: string, second: string, percent: number): string {
+export function mixSrgb(first: string, second: string, percent: number, colors = new ColorContext()): string { return colors.mixSrgb(first, second, percent); }
+export function cssMixSrgb(first: string, second: string, percent: number): string {
   return `color-mix(in srgb,${first} ${num(percent)}%,${second})`;
 }

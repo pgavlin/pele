@@ -1,3 +1,4 @@
+import { ColorContext } from './color-context.js';
 import { themeColor } from './colors.js';
 // Named colors that #fff contrasts with more than #1f1f1f does, and the rest.
 const DARK = new Set(
@@ -7,8 +8,12 @@ const LIGHT = new Set(
   'aliceblue antiquewhite aqua aquamarine azure beige bisque blanchedalmond burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk cyan darkgoldenrod darkgray darkkhaki darkorange darksalmon darkseagreen darkturquoise deeppink deepskyblue dodgerblue floralwhite fuchsia gainsboro ghostwhite gold goldenrod gray greenyellow honeydew hotpink indianred ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightpink lightsalmon lightseagreen lightskyblue lightslategray lightsteelblue lightyellow lime limegreen linen magenta mediumaquamarine mediumorchid mediumpurple mediumseagreen mediumspringgreen mediumturquoise mintcream mistyrose moccasin navajowhite oldlace olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue red rosybrown salmon sandybrown seashell silver skyblue slategray snow springgreen tan thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'.split(' ')
 );
 
-export const ON_LIGHT = themeColor('foregroundOnLight');
-export const ON_DARK = themeColor('foregroundOnDark');
+export function onLightColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/ink.ts:ON_LIGHT', () => (themeColor('foregroundOnLight', colorContext)));
+}
+export function onDarkColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/ink.ts:ON_DARK', () => (themeColor('foregroundOnDark', colorContext)));
+}
 
 const RE_FILL = /[";]fill:([^;"]*)/;
 const RE_OPACITIES = /[";](?:fill-)?opacity:([^;"]*)/g;
@@ -97,25 +102,24 @@ function opacity(shape: string): number {
   return product;
 }
 
-const known = new Map<string, string | undefined>();
-
 // Styles come from resolveStyle(). Fills below half opacity depend on an unknown background.
-export function ink(shape: string, text = ''): string | undefined {
+export function ink(shape: string, text = '', colorContext: ColorContext = new ColorContext()): string | undefined {
+  const known = colorContext.memo('contrast', () => new Map<string, string | undefined>());
   const key = `${shape}\0${text}`;
   if (known.has(key)) return known.get(key);
   if (known.size > 1000) known.clear();
-  const result = pick(shape, text);
+  const result = pick(shape, text, colorContext);
   known.set(key, result);
   return result;
 }
 
-function pick(shape: string, text: string): string | undefined {
+function pick(shape: string, text: string, colorContext: ColorContext = new ColorContext()): string | undefined {
   const fill = RE_FILL.exec(shape);
   const found = fill && !RE_FILL.test(text) ? color(fill[1]) : undefined;
   if (!found) return undefined;
   // An opacity that isn't a plain number, such as calc() or var(), may still be low.
   if (!(found[1] * opacity(shape) >= 0.5)) return undefined;
-  return found[0] > EVEN ? ON_LIGHT : ON_DARK;
+  return found[0] > EVEN ? onLightColor(colorContext) : onDarkColor(colorContext);
 }
 
 // Unknown fill colors and opacities are treated as opaque.
@@ -126,7 +130,7 @@ export function paints(shape: string): boolean {
   return (color(fill)?.[1] ?? 1) * (Number.isNaN(scale) ? 1 : scale) > 0;
 }
 
-export function inkFill(style: { shape: string; text: string }, fallback?: string): string {
-  const color = ink(style.shape, style.text) ?? fallback;
+export function inkFill(style: { shape: string; text: string }, fallback?: string, colorContext: ColorContext = new ColorContext()): string {
+  const color = ink(style.shape, style.text, colorContext) ?? fallback;
   return color ? ` fill="${color}"` : '';
 }

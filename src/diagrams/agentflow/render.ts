@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type Dir } from '../../layout/compound.js';
 import type { Config } from '../../preprocess.js';
@@ -52,8 +53,8 @@ function numberOption(config: Config, key: string, fallback: number): number {
 
 // A palette color as an outline with a light wash of the same color inside.
 // A fill the author set replaces the wash and stays opaque.
-function tint(slot: number, wash: string, style: ResolvedStyle): string {
-  const color = seriesColor(slot);
+function tint(slot: number, wash: string, style: ResolvedStyle, colorContext: ColorContext = new ColorContext()): string {
+  const color = seriesColor(slot, colorContext);
   return ` fill="${color}"${setsFill(style.shape) ? '' : ` fill-opacity="${wash}"`} stroke="${color}"`;
 }
 
@@ -68,13 +69,13 @@ interface NodeView {
   loops: number;
 }
 
-export function renderAgentflow(db: AgentflowDb, config: Config, options: RenderOptions): Rendered {
-  if (!runsAcross(db.direction)) return draw(db, config, options, false);
-  return turnToFit(options, (down) => draw(db, config, options, down));
+export function renderAgentflow(db: AgentflowDb, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (!runsAcross(db.direction)) return draw(db, config, options, false, colorContext);
+  return turnToFit(options, (down) => draw(db, config, options, down, colorContext));
 }
 
 // `turned` draws a diagram that runs across as one that runs down.
-function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: boolean): Rendered {
+function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const graph = agentGraph(db, config);
   const size = options.fontSize ?? 16;
   const edgeSize = Math.round(size * 0.875);
@@ -91,7 +92,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
 
   for (const node of graph.nodes) {
     const styles = node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles;
-    const style = resolveStyle(styles);
+    const style = resolveStyle(styles, colorContext);
     const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const markdown = node.labelType === 'markdown';
     const fontSize = style.fontSize ?? size;
@@ -117,7 +118,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
       const shape = canonicalShape(node.shape);
       const label = layoutLabel(node.label, markdown, measurer, fontSize, wrapWidth, textStyle);
       // A diamond grows twice as fast as its label, so it keeps the label's own width.
-      const s = shapeSize(shape, shape === 'diam' ? label.width : Math.max(label.width, minWidth), label.height);
+      const s = shapeSize(shape, shape === 'diam' ? label.width : Math.max(label.width, minWidth), label.height, colorContext);
       view = { node, style, label, shape, w: s.w, h: s.h, dy: s.dy, loops: 0 };
       c = cnode(s.w, s.h);
     }
@@ -267,7 +268,7 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     heldRoutes.push(route);
     heldLabels.push((route[0] + route[3]) / 2, (route[1] + route[4]) / 2);
     const drawnRoute = route.slice();
-    insetRoute(drawnRoute, out ? 0 : 3, views[i], n);
+    insetRoute(drawnRoute, out ? 0 : 3, views[i], n, colorContext);
     heldPaths.push(routePath(drawnRoute, 'linear', 0, markerTrim(edge.arrowTypeEnd)));
   }
 
@@ -296,9 +297,9 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
       clusters +=
         `<g class="pele-cluster pele-flow${classes}" data-id="${id}">` +
         `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}"${rounded(
-          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style) + view.style.shape
+          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape
         )}/>` +
-        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted'))}${view.style.text}`, icons) +
+        labelSvg(view.label, titleX, y - c.h / 2 + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -308,12 +309,12 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     let kind = '';
     let shape: string;
     if (view.shape === COLLAPSED) {
-      const color = seriesColor(node.colorIndex ?? KIND_SLOT.size);
+      const color = seriesColor(node.colorIndex ?? KIND_SLOT.size, colorContext);
       const line = h / 2 - DOTS - 2;
       const dots = line + (DOTS + 2) / 2;
       shape =
         `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rounded(
-          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style) + view.style.shape
+          tint(node.colorIndex ?? KIND_SLOT.size, '0.06', view.style, colorContext) + view.style.shape
         )}/>` +
         `<path d="M${num(-w / 2 + 10)},${num(line)}H${num(w / 2 - 10)}" fill="none" stroke="${color}" stroke-dasharray="3 3"${view.style.line}/>` +
         `<path class="pele-collapsed-mark" d="${dot(-9, dots)}${dot(0, dots)}${dot(9, dots)}" fill="${color}" stroke="none"/>`;
@@ -324,12 +325,12 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
         view.shape,
         w,
         h,
-        tint(slot, '0.14', view.style) + view.style.shape,
-        ` stroke="${seriesColor(slot)}"` + view.style.line
+        tint(slot, '0.14', view.style, colorContext) + view.style.shape,
+        ` stroke="${seriesColor(slot, colorContext)}"` + view.style.line, colorContext
       );
     }
 
-    const ink = view.shape === COLLAPSED || shapeFilled(view.shape) ? inkFill(view.style) : '';
+    const ink = view.shape === COLLAPSED || shapeFilled(view.shape, colorContext) ? inkFill(view.style, undefined, colorContext) : '';
     let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons);
     const internal = / internal-link(?: |$)/.test(classes + ' ');
     if (internal && node.label && options.links !== false) {
@@ -354,21 +355,21 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
   const put = (edge: GraphEdge, label: Label, path: EdgePath, x: number, y: number): void => {
     const style =
       edge.style.length > 0 || edge.cssCompiledStyles.length > 0
-        ? resolveStyle(edge.cssCompiledStyles.concat(edge.style))
+        ? resolveStyle(edge.cssCompiledStyles.concat(edge.style), colorContext)
         : undefined;
     const endType = edge.arrowTypeEnd;
-    const over = overFills(path.d, [path.ex, path.ey], fills, style?.line, path.tokens);
-    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line'));
+    const over = overFills(path.d, [path.ex, path.ey], fills, style?.line, path.tokens, colorContext);
+    const color = over || (style?.stroke ? esc(style.stroke) : themeColor('line', colorContext));
     const kind = edge.thickness === 'dotted' ? 'reference' : endType === 'arrow_cross' ? 'failure' : 'sequence';
     const classes = classNames(edge.classes.replace(/edge-thickness-normal|edge-pattern-solid|flowchart-link/g, ''));
-    if (over === '') casings += edgeCasing(path, 'none', endType, style?.line);
+    if (over === '') casings += edgeCasing(path, 'none', endType, style?.line, undefined, colorContext);
     edgesOut +=
       `<g class="pele-edge pele-edge-${kind}${classes}" data-id="${escText(edge.id)}"${over ? ` stroke="${over}"` : ''}${style?.line ?? ''}>` +
       `<path d="${path.d}"${edge.thickness === 'dotted' ? ' stroke-dasharray="3 4"' : ''}/>` +
       marker(endType, path.ex, path.ey, path.edx, path.edy, color) +
       '</g>';
     if (label.width > 0) {
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, style?.text ?? '', icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, style?.text ?? '', icons, colorContext);
     }
   };
 
@@ -386,8 +387,8 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
       path = loopPath(cnodes[ce.src], view.w, view.h, k, flowsSideways(ce.src), LOOP, markerTrim(endType), ce);
     } else {
       const route = ce.route.slice();
-      insetRoute(route, 0, views[ce.src], cnodes[ce.src]);
-      insetRoute(route, route.length - 3, views[ce.dst], cnodes[ce.dst]);
+      insetRoute(route, 0, views[ce.src], cnodes[ce.src], colorContext);
+      insetRoute(route, route.length - 3, views[ce.dst], cnodes[ce.dst], colorContext);
       path = routePath(route, edge.curve, 0, markerTrim(endType));
     }
     put(edge, label, path, ce.labelX, ce.labelY);
@@ -403,10 +404,10 @@ function draw(db: AgentflowDb, config: Config, options: RenderOptions, turned: b
     db,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
 
   return { svg, width, height, links };

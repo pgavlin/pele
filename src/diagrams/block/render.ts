@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
@@ -18,8 +19,12 @@ import type { Block, BlockModel } from './types.js';
 const GAP = 12;
 const WRAP = 200;
 const CORNER = 8;
-const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
-const LINE_ATTRS = ` stroke="${themeColor('border')}"`;
+function shapeAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/block/render.ts:SHAPE_ATTRS', () => (` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`));
+}
+function lineAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/block/render.ts:LINE_ATTRS', () => (` stroke="${themeColor('border', colorContext)}"`));
+}
 const NO_CLASSES: string[] = [];
 const NO_BLOCKS: Block[] = [];
 const NO_HEIGHTS: number[] = [];
@@ -96,27 +101,27 @@ function isRound(v: View): boolean {
 }
 
 // Where a vertical line at x meets the outline, below the center (sign 1) or above it (sign -1).
-function edgeY(v: View, x: number, sign: number): number {
+function edgeY(v: View, x: number, sign: number, colorContext: ColorContext = new ColorContext()): number {
   const hw = v.bw / 2;
   const hh = v.bh / 2;
   const dx = Math.abs(x - v.x);
   let reach = hh;
   if (isRound(v)) reach = Math.sqrt(Math.max(hw * hw - dx * dx, 0));
   else if (v.kind === Kind.Leaf && v.shape === 'diam') reach = hh * Math.max(1 - dx / hw, 0);
-  else if (v.kind === Kind.Leaf) reach = hh - shapeInset(v.shape, v.bw, v.bh, sign > 0 ? 2 : 0);
+  else if (v.kind === Kind.Leaf) reach = hh - shapeInset(v.shape, v.bw, v.bh, sign > 0 ? 2 : 0, undefined, colorContext);
   else if (v.kind === Kind.Arrow && arrowAxis(v.mask) === 'x') reach = hh - OVERHANG;
   return v.y + sign * reach;
 }
 
 // Where a horizontal line at y meets the outline, right of the center (sign 1) or left of it (sign -1).
-function edgeX(v: View, y: number, sign: number): number {
+function edgeX(v: View, y: number, sign: number, colorContext: ColorContext = new ColorContext()): number {
   const hw = v.bw / 2;
   const hh = v.bh / 2;
   const dy = Math.abs(y - v.y);
   let reach = hw;
   if (isRound(v)) reach = Math.sqrt(Math.max(hh * hh - dy * dy, 0));
   else if (v.kind === Kind.Leaf && v.shape === 'diam') reach = hw * Math.max(1 - dy / hh, 0);
-  else if (v.kind === Kind.Leaf) reach = hw - shapeInset(v.shape, v.bw, v.bh, sign > 0 ? 1 : 3);
+  else if (v.kind === Kind.Leaf) reach = hw - shapeInset(v.shape, v.bw, v.bh, sign > 0 ? 1 : 3, undefined, colorContext);
   else if (v.kind === Kind.Arrow && arrowAxis(v.mask) === 'y') reach = hw - OVERHANG;
   return v.x + sign * reach;
 }
@@ -165,7 +170,7 @@ function hits(points: number[], s: View, t: View, obstacles: View[]): number {
 }
 
 // A straight line where the two blocks share a row or a column, otherwise one bend between facing sides.
-function routeEdge(s: View, t: View, shift: number, obstacles: View[] | undefined): number[] {
+function routeEdge(s: View, t: View, shift: number, obstacles: View[] | undefined, colorContext: ColorContext = new ColorContext()): number[] {
   const sl = s.x - s.bw / 2;
   const sr = s.x + s.bw / 2;
   const st = s.y - s.bh / 2;
@@ -191,29 +196,29 @@ function routeEdge(s: View, t: View, shift: number, obstacles: View[] | undefine
     const right = outer.x + outer.bw / 2 - (inner.x + inner.bw / 2);
     const least = Math.min(up, down, left, right);
     let points: number[];
-    if (least === down) points = [inner.x, edgeY(inner, inner.x, 1), inner.x, outer.y + outer.bh / 2];
-    else if (least === up) points = [inner.x, edgeY(inner, inner.x, -1), inner.x, outer.y - outer.bh / 2];
-    else if (least === right) points = [edgeX(inner, inner.y, 1), inner.y, outer.x + outer.bw / 2, inner.y];
-    else points = [edgeX(inner, inner.y, -1), inner.y, outer.x - outer.bw / 2, inner.y];
+    if (least === down) points = [inner.x, edgeY(inner, inner.x, 1, colorContext), inner.x, outer.y + outer.bh / 2];
+    else if (least === up) points = [inner.x, edgeY(inner, inner.x, -1, colorContext), inner.x, outer.y - outer.bh / 2];
+    else if (least === right) points = [edgeX(inner, inner.y, 1, colorContext), inner.y, outer.x + outer.bw / 2, inner.y];
+    else points = [edgeX(inner, inner.y, -1, colorContext), inner.y, outer.x - outer.bw / 2, inner.y];
     return inner === s ? points : [points[2], points[3], points[0], points[1]];
   }
   if (overX) {
     const margin = Math.min(6, (x2 - x1) / 2);
     const x = Math.min(Math.max((x1 + x2) / 2 + shift, x1 + margin), x2 - margin);
     const down = t.y > s.y ? 1 : -1;
-    return [x, edgeY(s, x, down), x, edgeY(t, x, -down)];
+    return [x, edgeY(s, x, down, colorContext), x, edgeY(t, x, -down, colorContext)];
   }
   if (overY) {
     const margin = Math.min(6, (y2 - y1) / 2);
     const y = Math.min(Math.max((y1 + y2) / 2 + shift, y1 + margin), y2 - margin);
     const right = t.x > s.x ? 1 : -1;
-    return [edgeX(s, y, right), y, edgeX(t, y, -right), y];
+    return [edgeX(s, y, right, colorContext), y, edgeX(t, y, -right, colorContext), y];
   }
 
   const right = t.x > s.x ? 1 : -1;
   const down = t.y > s.y ? 1 : -1;
-  const across = [edgeX(s, s.y, right), s.y, t.x, s.y, t.x, edgeY(t, t.x, -down)];
-  const along = [s.x, edgeY(s, s.x, down), s.x, t.y, edgeX(t, t.y, -right), t.y];
+  const across = [edgeX(s, s.y, right, colorContext), s.y, t.x, s.y, t.x, edgeY(t, t.x, -down, colorContext)];
+  const along = [s.x, edgeY(s, s.x, down, colorContext), s.x, t.y, edgeX(t, t.y, -right, colorContext), t.y];
   const wide = Math.abs(t.x - s.x) >= Math.abs(t.y - s.y);
   let best = wide ? across : along;
   if (obstacles === undefined) return best;
@@ -406,11 +411,11 @@ function widen(parents: View[], s: View, t: View, vertical: boolean, short: numb
   return true;
 }
 
-export function renderBlock(model: BlockModel, config: Config, options: RenderOptions): Rendered {
-  return tighten(options, (tight) => draw(model, config, options, tight));
+export function renderBlock(model: BlockModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return tighten(options, (tight) => draw(model, config, options, tight, colorContext));
 }
 
-function draw(model: BlockModel, config: Config, options: RenderOptions, tight: boolean): Rendered {
+function draw(model: BlockModel, config: Config, options: RenderOptions, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const edgeSize = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -431,12 +436,12 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       if (def) add(def.styles);
     }
     if (block.styles) add(block.styles);
-    return resolveStyle(declarations);
+    return resolveStyle(declarations, colorContext);
   };
 
   const view = (block: Block, index: number): View => {
     const type = block.type;
-    const style = type === 'space' ? resolveStyle(NO_CLASSES) : styleOf(block);
+    const style = type === 'space' ? resolveStyle(NO_CLASSES, colorContext) : styleOf(block);
     const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const fontSize = style.fontSize ?? size;
     let kind = Kind.Leaf;
@@ -471,7 +476,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     } else {
       shape = SHAPES.get(type ?? '') ?? 'rect';
       label = layoutLabel(block.label, false, measurer, fontSize, wrap, textStyle);
-      const s = shapeSize(shape, label.width, label.height);
+      const s = shapeSize(shape, label.width, label.height, colorContext);
       nw = s.w;
       // A cylinder's caps deepen as it widens, so it is sized for the deepest ones.
       nh = shape === 'cyl' ? Math.max(s.h, label.height + 40) : s.h;
@@ -596,7 +601,7 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
         ly = py - r / 2;
       } else {
         const step = labelled.has(key) ? Math.round(edgeSize * 1.5) + 2 : 14;
-        points = routeEdge(s, t, (k - (total - 1) / 2) * step, check);
+        points = routeEdge(s, t, (k - (total - 1) / 2) * step, check, colorContext);
         const n = points.length;
         // The label goes on the longer leg.
         const firstLeg = Math.abs(points[2] - points[0]) + Math.abs(points[3] - points[1]);
@@ -721,8 +726,8 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       if (paints(v.style.shape)) fills.push({ box: [v.x - v.w / 2, top, v.x + v.w / 2, top + v.h], shape: v.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(v.style.shape)}/>` +
-        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, themeColor('muted'))}${v.style.text}`, icons) +
+        `<rect x="${num(v.x - v.w / 2)}" y="${num(top)}" width="${num(v.w)}" height="${num(v.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(v.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(v.style.shape)}/>` +
+        labelSvg(v.label, v.x, top + (v.head + gap) / 2 + 2, ` class="pele-cluster-label"${inkFill(v.style, themeColor('muted', colorContext), colorContext)}${v.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -743,9 +748,9 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     nodes +=
       `<g class="pele-node pele-shape-${arrow ? 'block-arrow' : v.shape}${classes}" data-id="${id}" transform="translate(${num(v.x)},${num(v.y)})">` +
       (arrow
-        ? drawArrow(v.mask, v.bw, v.bh, SHAPE_ATTRS + v.style.shape)
-        : drawShape(v.shape, v.bw, v.bh, SHAPE_ATTRS + v.style.shape, LINE_ATTRS + v.style.line)) +
-      labelSvg(label, v.dx, v.dy, ` class="pele-label"${arrow || shapeFilled(v.shape) ? inkFill(v.style) : ''}${v.style.text}`, icons) +
+        ? drawArrow(v.mask, v.bw, v.bh, shapeAttrs(colorContext) + v.style.shape)
+        : drawShape(v.shape, v.bw, v.bh, shapeAttrs(colorContext) + v.style.shape, lineAttrs(colorContext) + v.style.line, colorContext)) +
+      labelSvg(label, v.dx, v.dy, ` class="pele-label"${arrow || shapeFilled(v.shape, colorContext) ? inkFill(v.style, undefined, colorContext) : ''}${v.style.text}`, icons) +
       '</g>';
   }
 
@@ -766,19 +771,19 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
       }
       path = trace(points, markerTrim(startType), markerTrim(endType));
     }
-    const over = overFills(path.d, [path.sx, path.sy, path.ex, path.ey], fills);
-    if (over === '') casings += edgeCasing(path, startType, endType, '', edge.thickness === 'thick');
+    const over = overFills(path.d, [path.sx, path.sy, path.ex, path.ey], fills, undefined, undefined, colorContext);
+    if (over === '') casings += edgeCasing(path, startType, endType, '', edge.thickness === 'thick', colorContext);
     const id = escText(edge.id);
     edges +=
       `<g class="pele-edge" data-id="${id}"${over ? ` stroke="${over}"` : ''}>` +
       `<path d="${path.d}"${edge.thickness === 'thick' ? ' stroke-width="2.5"' : ''}${edge.pattern === 'dotted' ? ' stroke-dasharray="3 4"' : ''}/>` +
-      marker(startType, path.sx, path.sy, path.sdx, path.sdy, over || themeColor('line')) +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line')) +
+      marker(startType, path.sx, path.sy, path.sdx, path.sdy, over || themeColor('line', colorContext)) +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line', colorContext)) +
       '</g>';
     if (label.width > 0) {
       const x = routes[i].lx + ox;
       const y = routes[i].ly + oy;
-      labels += edgeLabelSvg(edge.id, label, x, y, '', icons);
+      labels += edgeLabelSvg(edge.id, label, x, y, '', icons, colorContext);
     }
   }
 
@@ -791,10 +796,10 @@ function draw(model: BlockModel, config: Config, options: RenderOptions, tight: 
     model,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edges ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edges}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edges ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edges}</g>` : '') +
       `<g class="pele-nodes">${nodes}</g>` +
-      (labels ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labels}</g>` : '')
+      (labels ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labels}</g>` : ''), colorContext
   );
 
   return { svg, width, height, links: [] };

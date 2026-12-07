@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
 import { wrapComponents } from '../../layout/components.js';
@@ -34,7 +35,9 @@ const SECTION_PAD = 6;
 const EMPTY_SECTION = 10;
 const MIN_WIDTH = 64;
 const FOLD = 8;
-const LINE = themeColor('line');
+function lineColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/class/render.ts:LINE', () => (themeColor('line', colorContext)));
+}
 const TARGETS = new Set(['_self', '_blank', '_parent', '_top']);
 
 function numberOption(config: Config, key: string, fallback: number): number {
@@ -83,14 +86,14 @@ function memberLine(member: ClassMember, measurer: TextMeasurer, size: number, m
   return { text, width: measurer.width(text, size, style), classifier: member.classifier };
 }
 
-export function renderClass(db: ClassDb, config: Config, options: RenderOptions): Rendered {
-  const fitted = (down: boolean): Rendered => tighten(options, (tight) => draw(db, config, options, down, tight));
+export function renderClass(db: ClassDb, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  const fitted = (down: boolean): Rendered => tighten(options, (tight) => draw(db, config, options, down, tight, colorContext));
   return runsAcross(db.direction) ? turnToFit(options, fitted) : fitted(false);
 }
 
 // `turned` draws a diagram that runs across as one that runs down. `tight` gives up the room
 // that keeps a namespace's name clear of an edge coming in beside it.
-function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boolean, tight: boolean): Rendered {
+function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boolean, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const conf = (config.class ?? {}) as Config;
   const graph = buildClassGraph(db, conf.hierarchicalNamespaces !== false);
   const hideEmpty = conf.hideEmptyMembersBox === true;
@@ -120,7 +123,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
   const keep = (decl: string): void => {
     let prop = effect.get(decl);
     if (prop === undefined) {
-      const one = resolveStyle([decl]);
+      const one = resolveStyle([decl], colorContext);
       prop = one.shape === '' && one.text === '' ? '' : decl.slice(0, decl.indexOf(':')).trim().toLowerCase();
       effect.set(decl, prop);
     }
@@ -140,7 +143,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       for (const [prop, decl] of base) kept.set(prop, decl);
     }
     for (const s of cls.styles) keep(s);
-    return resolveStyle(kept.size === 0 ? NO_TEXT : [...kept.values()]);
+    return resolveStyle(kept.size === 0 ? NO_TEXT : [...kept.values()], colorContext);
   };
 
   const children = new Int32Array(graph.nodes.length);
@@ -198,7 +201,7 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
   function base(node: GraphNode, label: Label, w: number, h: number, fontSize: number): View {
     return {
       node,
-      style: resolveStyle(NO_TEXT),
+      style: resolveStyle(NO_TEXT, colorContext),
       label,
       w,
       h,
@@ -510,12 +513,12 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     if (node.isGroup) {
       const titleX = c.isGroup ? clusterTitleX(c, view.label.width, crossings, GROUP_PAD) : c.x;
       const titleY = y - h / 2 + 8 + view.label.height / 2;
-      const titleAttrs = ` class="pele-cluster-label" fill="${themeColor('muted')}"`;
+      const titleAttrs = ` class="pele-cluster-label" fill="${themeColor('muted', colorContext)}"`;
       const struck = c.isGroup && titleCrossed(c, view.label.width, titleX, crossings);
-      if (struck) struckTitles += struckTitle(view.label, titleX + ox, titleY, titleAttrs, id, graph.nodes, i);
+      if (struck) struckTitles += struckTitle(view.label, titleX + ox, titleY, titleAttrs, id, graph.nodes, i, undefined, colorContext);
       clusters +=
         `<g class="pele-cluster pele-namespace" data-id="${id}">` +
-        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surfaceAlt')}" fill-opacity="0.5" stroke="${themeColor('border')}"${ROUNDED}/>` +
+        `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
         (struck ? '' : labelSvg(view.label, titleX + ox, titleY, titleAttrs)) +
         '</g>';
       continue;
@@ -528,8 +531,8 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
       const t = -h / 2;
       nodesOut +=
         `<g class="pele-node pele-note" data-id="${id}"${at}>` +
-        `<path d="M${num(-r)},${num(t)}H${num(r - FOLD)}L${num(r)},${num(t + FOLD)}V${num(-t)}H${num(-r)}Z" fill="${themeColor('surfaceAlt')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
-        `<path d="M${num(r - FOLD)},${num(t)}V${num(t + FOLD)}H${num(r)}" fill="none" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
+        `<path d="M${num(-r)},${num(t)}H${num(r - FOLD)}L${num(r)},${num(t + FOLD)}V${num(-t)}H${num(-r)}Z" fill="${themeColor('surfaceAlt', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
+        `<path d="M${num(r - FOLD)},${num(t)}V${num(t + FOLD)}H${num(r)}" fill="none" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
         labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}"`, options.icons) +
         '</g>';
     } else {
@@ -546,22 +549,22 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     const top = -h / 2;
     const memberSize = Math.round(view.fontSize * 0.875);
     const lineHeight = Math.round(memberSize * 1.5);
-    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${rounded(style.shape)}/>`;
-    const ink = inkFill(style);
+    let body = `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape)}/>`;
+    const ink = inkFill(style, undefined, colorContext);
     const first = top + view.titleH;
     const second = first + view.attributesH;
     if (h > view.titleH) {
       const stroke = style.stroke ? ` style="stroke:${esc(style.stroke)}"` : '';
-      body += `<path class="pele-divider" d="M${num(left)},${num(first)}H${num(-left)}M${num(left)},${num(second)}H${num(-left)}" fill="none" stroke="${themeColor('border')}"${stroke}/>`;
+      body += `<path class="pele-divider" d="M${num(left)},${num(first)}H${num(-left)}M${num(left)},${num(second)}H${num(-left)}" fill="none" stroke="${themeColor('border', colorContext)}"${stroke}/>`;
     }
     let y = top + TITLE_PAD;
     for (const annotation of view.annotations) {
       if (typeof annotation === 'string') {
-        body += `<text class="pele-annotation" x="0" y="${num(y + tinyHeight / 2 + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}"${ink || ` fill="${themeColor('muted')}"`}>${esc(annotation)}</text>`;
+        body += `<text class="pele-annotation" x="0" y="${num(y + tinyHeight / 2 + tiny * 0.35)}" text-anchor="middle" font-size="${tiny}"${ink || ` fill="${themeColor('muted', colorContext)}"`}>${esc(annotation)}</text>`;
         y += tinyHeight;
       } else {
         const h = Math.max(tinyHeight, annotation.height);
-        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ` fill="${themeColor('muted')}"`}`, options.icons);
+        body += labelSvg(annotation, 0, y + h / 2, ` class="pele-annotation" font-size="${tiny}"${ink || ` fill="${themeColor('muted', colorContext)}"`}`, options.icons);
         y += h;
       }
     }
@@ -634,13 +637,13 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     edgesOut +=
       `<g class="pele-edge${edge.pattern === 'dotted' ? ' pele-note-edge' : ' pele-relation'}" data-id="${escText(edge.id)}">` +
       `<path d="${path.d}"${attrs}/>` +
-      classMarker(startType, path.sx, path.sy, path.sdx, path.sdy, LINE) +
-      classMarker(endType, path.ex, path.ey, path.edx, path.edy, LINE) +
+      classMarker(startType, path.sx, path.sy, path.sdx, path.sdy, lineColor(colorContext)) +
+      classMarker(endType, path.ex, path.ey, path.edx, path.edy, lineColor(colorContext)) +
       '</g>';
     if (label.width > 0) {
       const x = ce.labelX + ox;
       const y = ce.labelY + oy;
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', options.icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', options.icons, colorContext);
     }
   }
 
@@ -659,13 +662,13 @@ function draw(db: ClassDb, config: Config, options: RenderOptions, turned: boole
     width,
     height,
     (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${LINE}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${lineColor(colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (struckTitles ? `<g class="pele-cluster-titles">${struckTitles}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
-      (cardsOut ? `<g class="pele-cardinalities" font-size="${tiny}" fill="${themeColor('muted')}">${cardsOut}</g>` : '') +
+      (cardsOut ? `<g class="pele-cardinalities" font-size="${tiny}" fill="${themeColor('muted', colorContext)}">${cardsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}</g>`
   );
-  const svg = svgDocument('class', titled.width, titled.height, size, options, db, titled.content);
+  const svg = svgDocument('class', titled.width, titled.height, size, options, db, titled.content, colorContext);
 
   return { svg, width: titled.width, height: titled.height, links };
 }

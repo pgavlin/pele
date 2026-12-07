@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -47,11 +48,11 @@ interface Row {
   height: number;
 }
 
-export function renderTreeView(model: TreeViewModel, config: Config, options: RenderOptions): Rendered {
-  return tighten(options, (tight) => draw(model, config, options, tight));
+export function renderTreeView(model: TreeViewModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return tighten(options, (tight) => draw(model, config, options, tight, colorContext));
 }
 
-function draw(model: TreeViewModel, config: Config, options: RenderOptions, tight: boolean): Rendered {
+function draw(model: TreeViewModel, config: Config, options: RenderOptions, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
@@ -150,12 +151,12 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
       const x = inset + row.x - HIGHLIGHT_OVERHANG;
       inner += `<rect class="pele-tree-highlight" x="${num(x)}" y="${num(top + row.top + 1)}" width="${num(
         totalWidth - inset + HIGHLIGHT_OVERHANG - x
-      )}" height="${num(row.height - 2)}" fill="${themeColor('accent')}" fill-opacity="0.14"${ROUNDED}/>`;
+      )}" height="${num(row.height - 2)}" fill="${themeColor('accent', colorContext)}" fill-opacity="0.14"${ROUNDED}/>`;
     }
     if (row.icon !== undefined) {
       const name = row.icon.startsWith(BUILTIN_PACK + ':') ? row.icon.slice(BUILTIN_PACK.length + 1) : '';
       const glyph = GLYPHS.get(name) ?? GLYPHS.get(directory ? 'folder' : 'file')!;
-      const drawn = options.icons?.(row.icon) ?? `<path d="${glyph}" stroke="${themeColor('muted')}" stroke-width="1.5"/>`;
+      const drawn = options.icons?.(row.icon) ?? `<path d="${glyph}" stroke="${themeColor('muted', colorContext)}" stroke-width="1.5"/>`;
       inner += `<svg class="pele-icon" data-icon="${escText(row.icon)}" x="${num(inset + row.x)}" y="${num(
         cy - iconSize / 2
       )}" width="${num(iconSize)}" height="${num(
@@ -170,11 +171,11 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
       }${family} xml:space="preserve">${esc(row.text)}</text>`;
     }
     if (row.description) {
-      inner += leftLabelSvg(row.description, inset + row.labelX, top + row.top + paddingY + (row.label?.height ?? 0), ` class="pele-tree-description" font-style="italic" fill="${themeColor('muted')}"`);
+      inner += leftLabelSvg(row.description, inset + row.labelX, top + row.top + paddingY + (row.label?.height ?? 0), ` class="pele-tree-description" font-style="italic" fill="${themeColor('muted', colorContext)}"`);
     } else if (node.description) {
       inner += `<text class="pele-tree-description" x="${num(inset + descX)}" y="${num(
         cy + baseline
-      )}" font-style="italic" fill="${themeColor('muted')}" xml:space="preserve">${esc(decodeEntities(node.description))}</text>`;
+      )}" font-style="italic" fill="${themeColor('muted', colorContext)}" xml:space="preserve">${esc(decodeEntities(node.description))}</text>`;
     }
     body += `<g class="pele-node pele-tree-${directory ? 'dir' : 'file'}${classNames(node.cssClass ?? '')}" data-id="${escText(
       node.name
@@ -183,11 +184,11 @@ function draw(model: TreeViewModel, config: Config, options: RenderOptions, tigh
 
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    (guides ? `<g class="pele-tree-guides" fill="none" stroke="${themeColor('border')}" stroke-width="${num(lineThickness)}">${guides}</g>` : '') +
+    (guides ? `<g class="pele-tree-guides" fill="none" stroke="${themeColor('border', colorContext)}" stroke-width="${num(lineThickness)}">${guides}</g>` : '') +
     body;
 
   return {
-    svg: svgDocument('treeView', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('treeView', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

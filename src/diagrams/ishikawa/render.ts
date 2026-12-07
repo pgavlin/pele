@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -130,16 +131,16 @@ function arrange(node: IshikawaNode, up: boolean, measurer: TextMeasurer, size: 
   return { node, label, boxW, boxH: label.height + 2 * BOX_PAD_Y, bones, rise: rise + BONE_END, reach };
 }
 
-export function renderIshikawa(model: IshikawaModel, _config: Config, options: RenderOptions): Rendered {
-  return turnToFit(options, (down) => draw(model, _config, options, down));
+export function renderIshikawa(model: IshikawaModel, _config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return turnToFit(options, (down) => draw(model, _config, options, down, colorContext));
 }
 
-function draw(model: IshikawaModel, _config: Config, options: RenderOptions, down: boolean): Rendered {
+function draw(model: IshikawaModel, _config: Config, options: RenderOptions, down: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
-  if (down) return verticalCauses(model, options);
+  if (down) return verticalCauses(model, options, colorContext);
   const root = model.root;
   const title = layoutLabel(model.title, false, measurer, size, 4000, Style.Bold);
   const titleHeight = title.height > 0 ? title.height + 12 : 0;
@@ -199,7 +200,7 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
           d += `M${num(px(bone.at, from))},${num(sign * from)}L${num(px(bone.at, bone.rise))},${num(y)}`;
         }
         const right = px(bone.textEnd, bone.rise);
-        texts += labelSvg(bone.label, right - bone.label.width / 2, y, bone.depth > 2 ? ` fill="${themeColor('muted')}"` : '');
+        texts += labelSvg(bone.label, right - bone.label.width / 2, y, bone.depth > 2 ? ` fill="${themeColor('muted', colorContext)}"` : '');
         minX = Math.min(minX, right - bone.label.width);
       }
       const boxY = endY + sign * (category.boxH / 2);
@@ -209,11 +210,11 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
       maxY = Math.max(maxY, boxY + category.boxH / 2);
       groups +=
         `<g class="pele-ishikawa-category" data-id="${escText(category.node.text)}">` +
-        `<path class="pele-ishikawa-bones" d="${d}" fill="none" stroke="${themeColor('line')}"/>` +
-        marker('arrow_point', ax, 0, SLANT / LENGTH, -sign / LENGTH, themeColor('line')) +
+        `<path class="pele-ishikawa-bones" d="${d}" fill="none" stroke="${themeColor('line', colorContext)}"/>` +
+        marker('arrow_point', ax, 0, SLANT / LENGTH, -sign / LENGTH, themeColor('line', colorContext)) +
         `<rect x="${num(endX - category.boxW / 2)}" y="${num(boxY - category.boxH / 2)}" width="${num(category.boxW)}" height="${num(
           category.boxH
-        )}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
+        )}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
         labelSvg(category.label, endX, boxY, ' class="pele-label"') +
         (texts ? `<g class="pele-ishikawa-causes" font-size="${small}">${texts}</g>` : '') +
         '</g>';
@@ -221,11 +222,11 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
 
     const r = headH / 2;
     body =
-      `<path class="pele-ishikawa-spine" d="M${num(tail)},0H${num(-(ARROW - 1))}" fill="none" stroke="${themeColor('line')}"/>` +
-      marker('arrow_point', 0, 0, 1, 0, themeColor('line')) +
+      `<path class="pele-ishikawa-spine" d="M${num(tail)},0H${num(-(ARROW - 1))}" fill="none" stroke="${themeColor('line', colorContext)}"/>` +
+      marker('arrow_point', 0, 0, 1, 0, themeColor('line', colorContext)) +
       groups +
       `<g class="pele-ishikawa-head" data-id="${escText(root.text)}">` +
-      `<path d="M0,${num(-r)}H${num(headW - r)}A${num(r)},${num(r)} 0 0 1 ${num(headW - r)},${num(r)}H0Z" fill="${themeColor('surface')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
+      `<path d="M0,${num(-r)}H${num(headW - r)}A${num(r)},${num(r)} 0 0 1 ${num(headW - r)},${num(r)}H0Z" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
       labelSvg(head, 12 + head.width / 2, 0, ' class="pele-label" font-weight="var(--_hw)"') +
       '</g>';
   }
@@ -243,12 +244,12 @@ function draw(model: IshikawaModel, _config: Config, options: RenderOptions, dow
     options,
     {},
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-      (body ? `<g transform="translate(${num(ox)},${num(oy)})">${body}</g>` : '')
+      (body ? `<g transform="translate(${num(ox)},${num(oy)})">${body}</g>` : ''), colorContext
   );
   return { svg, width, height, links: [] };
 }
 
-function verticalCauses(model: IshikawaModel, options: RenderOptions): Rendered {
+function verticalCauses(model: IshikawaModel, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -279,15 +280,15 @@ function verticalCauses(model: IshikawaModel, options: RenderOptions): Rendered 
     width = Math.max(width, entry.x - pad + entry.w);
     const framed = entry.depth < 2;
     nodes += `<g class="pele-node ${entry.depth === 0 ? 'pele-ishikawa-head' : entry.depth === 1 ? 'pele-ishikawa-category' : 'pele-ishikawa-cause'}" data-id="${escText(entry.node.text)}">` +
-      (framed ? `<rect x="${num(entry.x)}" y="${num(entry.y)}" width="${num(entry.w)}" height="${num(entry.h)}" rx="${entry.depth === 0 ? 12 : 4}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"/>` : '') +
+      (framed ? `<rect x="${num(entry.x)}" y="${num(entry.y)}" width="${num(entry.w)}" height="${num(entry.h)}" rx="${entry.depth === 0 ? 12 : 4}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"/>` : '') +
       labelSvg(entry.label, entry.x + entry.w / 2, entry.y + entry.h / 2, ` class="pele-label"${entry.depth < 2 ? ' font-weight="var(--_hw)"' : ''}${entry.depth > 1 ? ` font-size="${small}"` : ''}`) + '</g>';
     if (entry.parent >= 0) {
       const parent = order[entry.parent];
       const gx = parent.x + indent / 2;
-      edges += `<path class="pele-edge" d="M${num(gx)},${num(parent.y + parent.h)}V${num(entry.y + entry.h / 2)}H${num(entry.x)}" fill="none" stroke="${themeColor('border')}"/>`;
+      edges += `<path class="pele-edge" d="M${num(gx)},${num(parent.y + parent.h)}V${num(entry.y + entry.h / 2)}H${num(entry.x)}" fill="none" stroke="${themeColor('border', colorContext)}"/>`;
     }
   }
   const totalWidth = Math.ceil(width + 2 * pad), height = Math.ceil(Math.max(pad + title.height, y - 12) + pad);
   const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + edges + nodes;
-  return { svg: svgDocument('ishikawa', totalWidth, height, size, options, {}, content), width: totalWidth, height, links: [] };
+  return { svg: svgDocument('ishikawa', totalWidth, height, size, options, {}, content, colorContext), width: totalWidth, height, links: [] };
 }

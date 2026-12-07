@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -23,8 +24,12 @@ const SPINE = 14;
 const EVENT_GAP = 8;
 const SECTION_GAP = 8;
 const TAIL = 12;
-const ON_COLOR = ` fill="${themeColor('background')}"`;
-const LINE = ` fill="none" stroke="${themeColor('border')}"`;
+function onColorAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/timeline/render.ts:ON_COLOR', () => (` fill="${themeColor('background', colorContext)}"`));
+}
+function lineAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/timeline/render.ts:LINE', () => (` fill="none" stroke="${themeColor('border', colorContext)}"`));
+}
 
 interface Group {
   section: number;
@@ -35,12 +40,12 @@ function box(x: number, y: number, w: number, h: number, attrs: string): string 
   return `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}"${rounded(attrs)}/>`;
 }
 
-export function renderTimeline(model: TimelineModel, config: Config, options: RenderOptions): Rendered {
-  if (model.direction === 'TD') return draw(model, config, options, true);
-  return turnToFit(options, (down) => draw(model, config, options, down));
+export function renderTimeline(model: TimelineModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (model.direction === 'TD') return draw(model, config, options, true, colorContext);
+  return turnToFit(options, (down) => draw(model, config, options, down, colorContext));
 }
 
-function draw(model: TimelineModel, config: Config, options: RenderOptions, vertical: boolean): Rendered {
+function draw(model: TimelineModel, config: Config, options: RenderOptions, vertical: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -85,9 +90,9 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     group.section >= 0 ? group.section : hasSections ? undefined : multicolor ? period : 0;
   const colorOf = (group: Group, period: number): string => {
     const series = seriesOf(group, period);
-    return series === undefined ? themeColor('muted') : seriesColor(series);
+    return series === undefined ? themeColor('muted', colorContext) : seriesColor(series, colorContext);
   };
-  const onColor = (series: number | undefined): string => (series === undefined ? '' : seriesInkFill(series)) || ON_COLOR;
+  const onColor = (series: number | undefined): string => (series === undefined ? '' : seriesInkFill(series, colorContext)) || onColorAttrs(colorContext);
 
   let hasEvents = false;
   for (const labels of eventLabels) if (labels.length > 0) hasEvents = true;
@@ -110,7 +115,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
   const sectionLabel = (group: Group, w: number): Label =>
     fitLabel(model.sections[group.section], measurer, size, w - 2 * PAD_X, Style.Bold);
   const header = (group: Group, label: Label, x: number, y: number, w: number, h: number): string =>
-    box(x, y, w, h, ` fill="${seriesColor(group.section)}"`) +
+    box(x, y, w, h, ` fill="${seriesColor(group.section, colorContext)}"`) +
     labelSvg(label, x + w / 2, y + h / 2, ' font-weight="var(--_hw)"' + onColor(group.section));
   const period = (i: number, group: Group, color: string, x: number, y: number, h: number): string =>
     box(x, y, colW, h, ` fill="${color}"`) + labelSvg(periodLabels[i], x + colW / 2, y + h / 2, onColor(seriesOf(group, i)));
@@ -120,7 +125,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     labelSvg(label, x + eventW / 2, y + h / 2, ` font-size="${small}"`) +
     '</g>';
   const dot = (x: number, y: number, color: string): string =>
-    `<circle class="pele-dot" cx="${num(x)}" cy="${num(y)}" r="4" fill="${color}" stroke="${themeColor('background')}" stroke-width="2"/>`;
+    `<circle class="pele-dot" cx="${num(x)}" cy="${num(y)}" r="4" fill="${color}" stroke="${themeColor('background', colorContext)}" stroke-width="2"/>`;
   const open = (group: Group): string =>
     group.section >= 0 ? `<g class="pele-cluster pele-section" data-id="${escText(model.sections[group.section].trim())}">` : '';
   const openPeriod = (i: number): string => `<g class="pele-node pele-period" data-id="${escText(periods[i].text.trim())}">`;
@@ -162,7 +167,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
         body +=
           openPeriod(i) +
           period(i, group, color, left, cy - h / 2, h) +
-          `<path class="pele-edge" d="${d}"${LINE}/>` +
+          `<path class="pele-edge" d="${d}"${lineAttrs(colorContext)}/>` +
           dot(axisX, cy, color) +
           cards +
           '</g>';
@@ -175,8 +180,8 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     if (drawn) {
       const tip = y + TAIL + ARROW;
       body =
-        `<path class="pele-axis" d="M${num(axisX)},${num(top)}V${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line')}"/>` +
-        marker('arrow_point', axisX, tip, 0, 1, themeColor('line')) +
+        `<path class="pele-axis" d="M${num(axisX)},${num(top)}V${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line', colorContext)}"/>` +
+        marker('arrow_point', axisX, tip, 0, 1, themeColor('line', colorContext)) +
         body;
       y = tip;
     }
@@ -219,7 +224,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
         body +=
           openPeriod(i) +
           period(i, group, color, x, periodsY, chipH) +
-          `<path class="pele-edge" d="${d}"${LINE}/>` +
+          `<path class="pele-edge" d="${d}"${lineAttrs(colorContext)}/>` +
           dot(cx, axisY, color) +
           cards +
           '</g>';
@@ -230,8 +235,8 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
     if (drawn) {
       const tip = left + bodyW;
       body =
-        `<path class="pele-axis" d="M${num(left)},${num(axisY)}H${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line')}"/>` +
-        marker('arrow_point', tip, axisY, 1, 0, themeColor('line')) +
+        `<path class="pele-axis" d="M${num(left)},${num(axisY)}H${num(tip - ARROW + 1)}" fill="none" stroke="${themeColor('line', colorContext)}"/>` +
+        marker('arrow_point', tip, axisY, 1, 0, themeColor('line', colorContext)) +
         body;
     }
     height = bottom + pad;
@@ -242,7 +247,7 @@ function draw(model: TimelineModel, config: Config, options: RenderOptions, vert
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + body;
   return {
-    svg: svgDocument('timeline', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('timeline', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

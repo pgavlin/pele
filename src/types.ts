@@ -1,6 +1,7 @@
 import type { DiagramType, MermaidType } from './detect.js';
 import type { Config } from './preprocess.js';
 import type { TextMeasurer } from './text/measurer.js';
+import type { ColorContext } from './svg/color-context.js';
 
 export type IconResolver = (name: string) => string | null | undefined;
 
@@ -114,5 +115,5 @@ export interface Diagram<Model> {
   // Enables $$...$$ in labels.
   math?: boolean;
   parse(source: string, config: Config, title: string | undefined, lineOffset: number, limits: ParseLimits): Model;
-  render(model: Model, config: Config, options: RenderOptions): Rendered;
+  render(model: Model, config: Config, options: RenderOptions, colors?: ColorContext): Rendered;
 }

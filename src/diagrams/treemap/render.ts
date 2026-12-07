@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -44,7 +45,7 @@ function option(config: Config, key: string, fallback: number, min: number, max:
   return typeof value === 'number' && value >= min ? Math.min(value, max) : fallback;
 }
 
-export function renderTreemap(model: TreemapModel, config: Config, options: RenderOptions): Rendered {
+export function renderTreemap(model: TreemapModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const tiny = Math.round(size * 0.75);
@@ -76,8 +77,8 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
   let leaves = '';
   for (const b of boxes) {
     const node = b.node;
-    const style = resolveStyle(node.cssCompiledStyles ?? []);
-    const color = seriesColor(b.series);
+    const style = resolveStyle(node.cssCompiledStyles ?? [], colorContext);
+    const color = seriesColor(b.series, colorContext);
     const x = left + b.x;
     const y = top + b.y;
     const name = decodeEntities(node.name).trim();
@@ -96,7 +97,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
     // Inline font sizes override SVG attributes, so truncate instead of shrinking.
     const fixed = style.fontSize;
     const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
-    const ink = setsFill(style.shape) ? inkFill(style) : seriesInkFill(b.series);
+    const ink = setsFill(style.shape) ? inkFill(style, undefined, colorContext) : seriesInkFill(b.series, colorContext);
 
     if (node.children !== undefined) {
       let text = '';
@@ -118,7 +119,7 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
           text += `<text x="${num(x + SIDE + 2)}" y="${num(baseline + labelSize * 0.35)}" font-weight="var(--_hw)"${short ? ` font-size="${labelSize}"` : ''}${ink}${style.text}>${esc(label.text)}</text>`;
         }
         if (withValue && valueSize * LINE <= HEADER) {
-          text += `<text class="pele-value" x="${num(x + b.w - SIDE - 2)}" y="${num(baseline + valueSize * 0.35)}" font-size="${tiny}" text-anchor="end"${ink || ` fill="${themeColor('muted')}"`}${style.text}>${esc(value)}</text>`;
+          text += `<text class="pele-value" x="${num(x + b.w - SIDE - 2)}" y="${num(baseline + valueSize * 0.35)}" font-size="${tiny}" text-anchor="end"${ink || ` fill="${themeColor('muted', colorContext)}"`}${style.text}>${esc(value)}</text>`;
         }
       }
       // A section is a tint of its color, unless a class gives it a fill of its own. Headerless
@@ -160,10 +161,10 @@ export function renderTreemap(model: TreemapModel, config: Config, options: Rend
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
     (sections ? `<g class="pele-sections" font-size="${small}">${sections}</g>` : '') +
-    (leaves ? `<g class="pele-leaves" text-anchor="middle" fill="${themeColor('background')}">${leaves}</g>` : '');
+    (leaves ? `<g class="pele-leaves" text-anchor="middle" fill="${themeColor('background', colorContext)}">${leaves}</g>` : '');
 
   return {
-    svg: svgDocument('treemap', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('treemap', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

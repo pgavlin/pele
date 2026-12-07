@@ -1,3 +1,4 @@
+import { ColorContext } from './color-context.js';
 import { themeColor, colorVariables, inputColor } from './colors.js';
 export { seriesColor } from './colors.js';
 import { RE_INVALID_XML, esc } from './builder.js';
@@ -5,7 +6,9 @@ import { RE_INVALID_XML, esc } from './builder.js';
 // Private aliases set once on the root element, so each use is short and the public
 // --pele-* tokens keep their fallbacks. The text color is set as well: an icon is drawn in
 // currentColor, which would otherwise be whatever color the page gives the diagram's container.
-export const ROOT_STYLE = colorVariables() + ';color:' + themeColor('foreground');
+export function rootStyle(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/theme.ts:ROOT_STYLE', () => (colorVariables(colorContext) + ';color:' + themeColor('foreground', colorContext)));
+}
 
 export const FONT_MONO = 'var(--_fm)';
 export const RADIUS = 'var(--pele-radius,4px)';
@@ -25,7 +28,9 @@ export function rounded(attrs: string): string {
 }
 // The color of what a diagram marks as critical. It is not one of the series colors, as a theme
 // may put those in any order.
-export const CRITICAL = themeColor('critical');
+export function criticalColor(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/theme.ts:CRITICAL', () => (themeColor('critical', colorContext)));
+}
 
 // A list of font names, quoted or not, and nothing that could end the declaration it is put in.
 const FAMILY = String.raw`(?:"[^"'\\\n<>{}();:@]*"|'[^"'\\\n<>{}();:@]*'|[\p{L}\p{N}_-][\p{L}\p{N}_ .-]*)`;
@@ -95,7 +100,7 @@ const NONE: ResolvedStyle = {
 };
 
 // Splits Mermaid style declarations into what applies to a shape and what applies to its text.
-export function resolveStyle(declarations: string[]): ResolvedStyle {
+export function resolveStyle(declarations: string[], colorContext: ColorContext = new ColorContext()): ResolvedStyle {
   if (declarations.length === 0) return NONE;
   const shape = new Map<string, string>();
   const text = new Map<string, string>();
@@ -108,8 +113,8 @@ export function resolveStyle(declarations: string[]): ResolvedStyle {
       .replace(/!important/gi, '')
       .trim();
     if (value === '' || RE_UNSAFE.test(value) || RE_INVALID_XML.test(value)) continue;
-    if (SHAPE_PROPS.has(prop)) shape.set(prop, prop === 'fill' || prop === 'stroke' ? inputColor(value) : value);
-    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, prop === 'color' ? inputColor(value) : value);
+    if (SHAPE_PROPS.has(prop)) shape.set(prop, prop === 'fill' || prop === 'stroke' ? inputColor(value, colorContext) : value);
+    if (TEXT_PROPS.has(prop)) text.set(prop === 'color' ? 'fill' : prop, prop === 'color' ? inputColor(value, colorContext) : value);
   }
   if (shape.size === 0 && text.size === 0) return NONE;
   let shapeCss = '';

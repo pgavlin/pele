@@ -1,8 +1,9 @@
+import { ColorContext } from './color-context.js';
 import { themeColor } from './colors.js';
 import type { RenderOptions } from '../types.js';
 import { esc, escText } from './builder.js';
 import { paletteStyle } from './palette.js';
-import { RADIUS, ROOT_STYLE, fontStyle } from './theme.js';
+import { RADIUS, rootStyle, fontStyle } from './theme.js';
 
 // The weights of bold text, each set only in a diagram that has such text.
 const WEIGHTS = [
@@ -25,7 +26,7 @@ export function svgDocument(
   fontSize: number,
   options: RenderOptions,
   acc: Accessible,
-  content: string
+  content: string, colorContext: ColorContext = new ColorContext()
 ): string {
   const prefix = esc(options.idPrefix ?? 'pele');
   let head = '';
@@ -49,7 +50,7 @@ export function svgDocument(
     if (used.has(alias)) weights += `;--_${alias}:var(--pele-${name}-weight,bold)`;
   }
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${ROOT_STYLE}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono))}${paletteStyle()}" fill="${themeColor('foreground')}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="pele pele-${type}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="${fit}${rootStyle(colorContext)}${weights}${esc(fontStyle(fontSize, options.fontFamily, options.fontFamilyMono))}${paletteStyle(colorContext)}" fill="${themeColor('foreground', colorContext)}" role="graphics-document document" aria-roledescription="${type}"${aria}>` +
     head +
     content +
     '</svg>'

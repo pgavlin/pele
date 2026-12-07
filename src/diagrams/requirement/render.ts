@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
@@ -154,13 +155,13 @@ function spreadEnds(cnodes: CNode[], cedges: CEdge[], views: NodeView[]): void {
   }
 }
 
-export function renderRequirement(model: RequirementModel, _config: Config, options: RenderOptions): Rendered {
-  if (!runsAcross(model.direction)) return draw(model, _config, options, false);
-  return turnToFit(options, (down) => draw(model, _config, options, down));
+export function renderRequirement(model: RequirementModel, _config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (!runsAcross(model.direction)) return draw(model, _config, options, false, colorContext);
+  return turnToFit(options, (down) => draw(model, _config, options, down, colorContext));
 }
 
 // `turned` draws a diagram that runs across as one that runs down.
-function draw(model: RequirementModel, _config: Config, options: RenderOptions, turned: boolean): Rendered {
+function draw(model: RequirementModel, _config: Config, options: RenderOptions, turned: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const graph = buildRequirementGraph(model);
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
@@ -171,7 +172,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
   const views: NodeView[] = [];
   const cnodes: CNode[] = [];
   for (const node of graph.nodes) {
-    const style = resolveStyle(node.cssStyles);
+    const style = resolveStyle(node.cssStyles, colorContext);
     const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const nameSize = style.fontSize ?? size;
     const bodySize = style.fontSize ?? small;
@@ -269,12 +270,12 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
   for (let i = 0; i < views.length; i++) {
     const view = views[i];
     const { w, h, style } = view;
-    const color = inkFill(style);
-    const muted = color || ` fill="${themeColor('muted')}"`;
+    const color = inkFill(style, undefined, colorContext);
+    const muted = color || ` fill="${themeColor('muted', colorContext)}"`;
     const left = -w / 2;
     const top = -h / 2;
     let body =
-      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${rounded(style.shape)}/>` +
+      `<rect x="${num(left)}" y="${num(top)}" width="${num(w)}" height="${num(h)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${rounded(style.shape)}/>` +
       labelSvg(
         view.kind,
         0,
@@ -289,7 +290,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
       );
     if (view.rows.length > 0) {
       const divider = top + view.headHeight;
-      body += `<path class="pele-divider" d="M${num(left)},${num(divider)}H${num(-left)}" stroke="${themeColor('border')}"${style.line}/>`;
+      body += `<path class="pele-divider" d="M${num(left)},${num(divider)}H${num(-left)}" stroke="${themeColor('border', colorContext)}"${style.line}/>`;
       let y = divider + PAD_Y;
       let rows = '';
       for (const row of view.rows) {
@@ -363,7 +364,7 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
         ? containsMarker(path.sx, path.sy, path.sdx, path.sdy)
         : arrowMarker(path.ex, path.ey, path.edx, path.edy)) +
       '</g>';
-    labelsOut += edgeLabelSvg(edge.id, label, labelX, labelY, '');
+    labelsOut += edgeLabelSvg(edge.id, label, labelX, labelY, '', undefined, colorContext);
   }
 
   const svg = svgDocument(
@@ -374,9 +375,9 @@ function draw(model: RequirementModel, _config: Config, options: RenderOptions, 
     options,
     model,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
-      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}" fill="${themeColor('muted')}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (labelsOut ? `<g class="pele-edge-labels" font-size="${small}" fill="${themeColor('muted', colorContext)}">${labelsOut}</g>` : '') +
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
 
   return { svg, width, height, links: [] };

@@ -14,5 +14,5 @@ export const flowchart: Diagram<FlowDb> = {
     parseFlowchart(source, db);
     return db;
   },
-  render: renderFlowchart,
+  render: (model, config, options, colors) => renderFlowchart(model, config, options, undefined, colors),
 };

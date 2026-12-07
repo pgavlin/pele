@@ -1,8 +1,9 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { CRITICAL, ROUNDED, resolveStyle } from '../../svg/theme.js';
+import { criticalColor, ROUNDED, resolveStyle } from '../../svg/theme.js';
 import { layoutLabel, type Label } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import type { LinkInfo, RenderOptions, Rendered } from '../../types.js';
@@ -70,7 +71,7 @@ interface Bar {
   inside: boolean;
 }
 
-export function renderGantt(model: GanttDb, config: Config, options: RenderOptions): Rendered {
+export function renderGantt(model: GanttDb, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
@@ -130,7 +131,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
     const width = Math.ceil(Math.max(title.width, 1) + 2 * pad);
     const height = Math.ceil(Math.max(title.height, 1) + 2 * pad);
     const content = labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"');
-    return { svg: svgDocument('gantt', width, height, size, options, model, content), width, height, links: [] };
+    return { svg: svgDocument('gantt', width, height, size, options, model, content, colorContext), width, height, links: [] };
   }
 
   const sectionLabels = new Map<string, Label>();
@@ -258,7 +259,7 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
     const h = (end - row) * rowHeight;
     if (categories.size > 1 || section !== '') {
       bands += `<rect class="pele-section pele-section-${index}" x="0" y="${num(y)}" width="${width}" height="${num(h)}" fill="${
-        index % 2 === 0 ? themeColor('surface') : 'none'
+        index % 2 === 0 ? themeColor('surface', colorContext) : 'none'
       }"/>`;
     }
     const label = sectionLabels.get(section)!;
@@ -312,14 +313,14 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
     let textFill = '';
     if (Number.isNaN(bar.x0)) {
       classes += ' pele-unscheduled';
-      textFill = ` fill="${themeColor('muted')}"`;
+      textFill = ` fill="${themeColor('muted', colorContext)}"`;
     } else {
       // A critical task takes the critical color in place of the accent. Done, it keeps the fill
       // of finished work and only its border is in that color.
-      const color = task.crit ? CRITICAL : themeColor('accent');
+      const color = task.crit ? criticalColor(colorContext) : themeColor('accent', colorContext);
       const paint =
-        state === 'done' ? `fill="${themeColor('surfaceAlt')}"` : state === 'active' ? `fill="${color}" fill-opacity="0.25"` : `fill="${color}"`;
-      const stroke = `stroke="${state === 'done' && !task.crit ? themeColor('border') : color}"`;
+        state === 'done' ? `fill="${themeColor('surfaceAlt', colorContext)}"` : state === 'active' ? `fill="${color}" fill-opacity="0.25"` : `fill="${color}"`;
+      const stroke = `stroke="${state === 'done' && !task.crit ? themeColor('border', colorContext) : color}"`;
       if (task.milestone) {
         const cx = (bar.x0 + bar.x1) / 2;
         const r = barHeight / 2;
@@ -327,8 +328,8 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
       } else {
         shape = `<rect x="${num(bar.x0)}" y="${num(cy - barHeight / 2)}" width="${num(bar.x1 - bar.x0)}" height="${num(barHeight)}" ${paint} ${stroke}${ROUNDED}/>`;
       }
-      if (bar.inside) textFill = state === '' ? ` fill="${themeColor('background')}"` : '';
-      else if (state === 'done') textFill = ` fill="${themeColor('muted')}"`;
+      if (bar.inside) textFill = state === '' ? ` fill="${themeColor('background', colorContext)}"` : '';
+      else if (state === 'done') textFill = ` fill="${themeColor('muted', colorContext)}"`;
     }
 
     let body = shape + labelSvg(bar.label, bar.labelX, cy, ` class="pele-label"${textFill}`);
@@ -341,10 +342,10 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
   if (model.todayMarker !== 'off' && now >= start && now <= stop && stop > start) {
     const tx = x(now);
     const top = plotTop - gridLead;
-    const style = model.todayMarker ? resolveStyle(model.todayMarker.split(',')).line : '';
+    const style = model.todayMarker ? resolveStyle(model.todayMarker.split(','), colorContext).line : '';
     today =
-      `<g class="pele-today"><path d="M${num(tx)},${num(top)}V${num(plotBottom)}" fill="none" stroke="${themeColor('accent')}" stroke-width="2"${style}/>` +
-      (style ? '' : `<path d="M${num(tx - 4)},${num(top - 5)}H${num(tx + 4)}L${num(tx)},${num(top + 1)}Z" fill="${themeColor('accent')}"/>`) +
+      `<g class="pele-today"><path d="M${num(tx)},${num(top)}V${num(plotBottom)}" fill="none" stroke="${themeColor('accent', colorContext)}" stroke-width="2"${style}/>` +
+      (style ? '' : `<path d="M${num(tx - 4)},${num(top - 5)}H${num(tx + 4)}L${num(tx)},${num(top + 1)}Z" fill="${themeColor('accent', colorContext)}"/>`) +
       '</g>';
   }
 
@@ -352,14 +353,14 @@ export function renderGantt(model: GanttDb, config: Config, options: RenderOptio
   const content =
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
     (bands ? `<g class="pele-sections">${bands}</g>` : '') +
-    (excluded ? `<g class="pele-excluded" fill="${themeColor('surfaceAlt')}">${excluded}</g>` : '') +
-    `<g class="pele-grid" fill="none"><path d="${grid}" stroke="${themeColor('border')}" stroke-dasharray="1 3"/><path d="${axisLine}" stroke="${themeColor('border')}"/></g>` +
-    (vertLines ? `<g class="pele-verts" fill="none" stroke="${themeColor('line')}" stroke-width="1.5" stroke-dasharray="4 3">${vertLines}</g>` : '') +
+    (excluded ? `<g class="pele-excluded" fill="${themeColor('surfaceAlt', colorContext)}">${excluded}</g>` : '') +
+    `<g class="pele-grid" fill="none"><path d="${grid}" stroke="${themeColor('border', colorContext)}" stroke-dasharray="1 3"/><path d="${axisLine}" stroke="${themeColor('border', colorContext)}"/></g>` +
+    (vertLines ? `<g class="pele-verts" fill="none" stroke="${themeColor('line', colorContext)}" stroke-width="1.5" stroke-dasharray="4 3">${vertLines}</g>` : '') +
     today +
     `<g class="pele-tasks" font-size="${num(labelSize)}">${tasksOut}</g>` +
     `<g class="pele-section-labels" font-size="${num(sectionSize)}">${sectionOut}</g>` +
-    `<g class="pele-axis" font-size="${tickSize}" fill="${themeColor('muted')}">${axisBottom}${axisTop}</g>` +
+    `<g class="pele-axis" font-size="${tickSize}" fill="${themeColor('muted', colorContext)}">${axisBottom}${axisTop}</g>` +
     (vertLabels ? `<g class="pele-vert-labels" font-size="${num(labelSize)}">${vertLabels}</g>` : '');
 
-  return { svg: svgDocument('gantt', width, height, size, options, model, content), width, height, links };
+  return { svg: svgDocument('gantt', width, height, size, options, model, content, colorContext), width, height, links };
 }

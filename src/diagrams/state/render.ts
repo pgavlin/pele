@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, type CEdge, type CNode, type Dir } from '../../layout/compound.js';
 import type { Config } from '../../preprocess.js';
@@ -29,8 +30,12 @@ const FOLD = 8;
 const NOTE_WRAP = 320;
 const CORNER = 10;
 const BAR = 8;
-const SURFACE = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
-const RULE = ` fill="none" stroke="${themeColor('border')}"`;
+function surfaceAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/state/render.ts:SURFACE', () => (` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`));
+}
+function ruleAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/state/render.ts:RULE', () => (` fill="none" stroke="${themeColor('border', colorContext)}"`));
+}
 const MERMAID_CLASSES = /(?:^| )statediagram-(?:state|cluster-alt|cluster|note)(?= |$)/g;
 
 const enum K {
@@ -118,13 +123,13 @@ function group(dir: Dir, padX: number, padTop: number, padBottom: number): CNode
   return c;
 }
 
-export function renderState(db: StateDb, config: Config, options: RenderOptions): Rendered {
-  if (!runsAcross(db.direction)) return draw(db, config, options, false);
-  return turnToFit(options, (down) => draw(db, config, options, down));
+export function renderState(db: StateDb, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (!runsAcross(db.direction)) return draw(db, config, options, false, colorContext);
+  return turnToFit(options, (down) => draw(db, config, options, down, colorContext));
 }
 
 // `turned` draws a diagram that runs across as one that runs down.
-function draw(db: StateDb, config: Config, options: RenderOptions, turned: boolean): Rendered {
+function draw(db: StateDb, config: Config, options: RenderOptions, turned: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const graph = db.graph;
   // State diagrams follow the flowchart curve.
   const curve = (config.flowchart as Config | undefined)?.curve;
@@ -238,7 +243,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
   for (let i = 0; i < states; i++) {
     const view = views[i];
     const node = view.node!;
-    const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles);
+    const style = resolveStyle(node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext);
     const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const fontSize = style.fontSize ?? size;
     view.style = style;
@@ -472,7 +477,7 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
     const y = c.y + pad;
     const w = view.w;
     const h = view.h;
-    const ink = inkFill(style);
+    const ink = inkFill(style, undefined, colorContext);
     const labelAttrs = ` class="pele-label"${ink}${style.text}`;
     let body: string;
 
@@ -481,10 +486,10 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         const left = x - c.w / 2;
         const top = y - c.h / 2;
         if (paints(style.shape)) fills.push({ box: [left, top, left + c.w, top + c.h], shape: style.shape });
-        body = rect(left, top, c.w, c.h, ` rx="${CORNER}" fill="${themeColor('surfaceAlt')}"${setsFill(style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${style.shape}`);
+        body = rect(left, top, c.w, c.h, ` rx="${CORNER}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${style.shape}`);
         if (view.titleH > 0) {
           body +=
-            `<path d="M${num(left)},${num(top + view.titleH)}H${num(left + c.w)}"${RULE}${style.line}/>` +
+            `<path d="M${num(left)},${num(top + view.titleH)}H${num(left + c.w)}"${ruleAttrs(colorContext)}${style.line}/>` +
             labelSvg(
               view.label,
               titleX(c, view.label.width, crossings) + pad,
@@ -497,17 +502,17 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         break;
       }
       case K.Start:
-        body = `<circle r="7" fill="${themeColor('line')}"${style.shape}/>`;
+        body = `<circle r="7" fill="${themeColor('line', colorContext)}"${style.shape}/>`;
         break;
       case K.End:
-        body = `<circle r="8.5" fill="${themeColor('background')}" stroke="${themeColor('line')}"${style.line}/><circle r="5" fill="${themeColor('line')}"${style.shape}/>`;
+        body = `<circle r="8.5" fill="${themeColor('background', colorContext)}" stroke="${themeColor('line', colorContext)}"${style.line}/><circle r="5" fill="${themeColor('line', colorContext)}"${style.shape}/>`;
         break;
       case K.Choice:
-        body = `<polygon points="0,${num(-h / 2)} ${num(w / 2)},0 0,${num(h / 2)} ${num(-w / 2)},0"${SURFACE}${style.shape}/>`;
+        body = `<polygon points="0,${num(-h / 2)} ${num(w / 2)},0 0,${num(h / 2)} ${num(-w / 2)},0"${surfaceAttrs(colorContext)}${style.shape}/>`;
         break;
       case K.Fork:
       case K.Join:
-        body = rect(-w / 2, -h / 2, w, h, ` rx="2" fill="${themeColor('line')}"${style.shape}`);
+        body = rect(-w / 2, -h / 2, w, h, ` rx="2" fill="${themeColor('line', colorContext)}"${style.shape}`);
         break;
       case K.Note: {
         const r = num(w / 2);
@@ -515,19 +520,19 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
         const fold = num(w / 2 - FOLD);
         const corner = num(FOLD - h / 2);
         body =
-          `<path d="M-${r},-${b}H${fold}L${r},${corner}V${b}H-${r}Z" fill="${themeColor('background')}" stroke="${themeColor('border')}"/>` +
-          `<path d="M${fold},-${b}V${corner}H${r}"${RULE}/>` +
-          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="${themeColor('muted')}"`, icons);
+          `<path d="M-${r},-${b}H${fold}L${r},${corner}V${b}H-${r}Z" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"/>` +
+          `<path d="M${fold},-${b}V${corner}H${r}"${ruleAttrs(colorContext)}/>` +
+          labelSvg(view.label, 0, 0, ` class="pele-label" font-size="${small}" fill="${themeColor('muted', colorContext)}"`, icons);
         break;
       }
       default: {
-        body = rect(-w / 2, -h / 2, w, h, ` rx="${num(Math.min(CORNER, h / 2))}"${SURFACE}${style.shape}`);
+        body = rect(-w / 2, -h / 2, w, h, ` rx="${num(Math.min(CORNER, h / 2))}"${surfaceAttrs(colorContext)}${style.shape}`);
         if (view.kind === K.State) {
           body += labelSvg(view.label, 0, 0, labelAttrs, icons);
           break;
         }
         let at = PAD_Y - h / 2 + view.label.height;
-        body += `<path d="M${num(-w / 2)},${num(at + 6)}H${num(w / 2)}"${RULE}${style.line}/>` + labelSvg(view.label, 0, at - view.label.height / 2, labelAttrs, icons);
+        body += `<path d="M${num(-w / 2)},${num(at + 6)}H${num(w / 2)}"${ruleAttrs(colorContext)}${style.line}/>` + labelSvg(view.label, 0, at - view.label.height / 2, labelAttrs, icons);
         at += 14;
         for (const line of view.lines) {
           body += labelSvg(line, 0, at + line.height / 2, ` class="pele-state-description" font-size="${small}"${ink}${style.text}`, icons);
@@ -651,18 +656,18 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
       }
       path = routePath(route, typeof curve === 'string' ? curve : undefined, 0, markerTrim(endType), leaves, arrives);
     }
-    const over = overFills(path.d, [path.ex, path.ey], fills, '', path.tokens);
-    if (over === '') casings += edgeCasing(path, 'none', endType);
-    const kind = note ? `pele-note-edge" stroke="${over || themeColor('border')}" stroke-dasharray="3 4` : over ? `pele-transition" stroke="${over}` : 'pele-transition';
+    const over = overFills(path.d, [path.ex, path.ey], fills, '', path.tokens, colorContext);
+    if (over === '') casings += edgeCasing(path, 'none', endType, undefined, undefined, colorContext);
+    const kind = note ? `pele-note-edge" stroke="${over || themeColor('border', colorContext)}" stroke-dasharray="3 4` : over ? `pele-transition" stroke="${over}` : 'pele-transition';
     edgesOut +=
       `<g class="pele-edge ${kind}" data-id="${escText(edge.id)}">` +
       `<path d="${path.d}"/>` +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line')) +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, over || themeColor('line', colorContext)) +
       '</g>';
     if (label.width > 0) {
       const x = ce.labelX + pad;
       const y = ce.labelY + pad;
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', icons, colorContext);
     }
   }
 
@@ -674,13 +679,13 @@ function draw(db: StateDb, config: Config, options: RenderOptions, turned: boole
     width,
     height,
     (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      (dividers ? `<g class="pele-dividers" stroke-dasharray="4 4"${RULE}>${dividers}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      (dividers ? `<g class="pele-dividers" stroke-dasharray="4 4"${ruleAttrs(colorContext)}>${dividers}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
       `<g class="pele-nodes">${nodesOut}${notesOut}</g>`
   );
-  const svg = svgDocument('state', titled.width, titled.height, size, options, db, titled.content);
+  const svg = svgDocument('state', titled.width, titled.height, size, options, db, titled.content, colorContext);
 
   return { svg, width: titled.width, height: titled.height, links };
 }

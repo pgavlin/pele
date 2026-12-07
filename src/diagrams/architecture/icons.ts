@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 // Outlines for the icon names Mermaid's architecture diagrams know without an icon pack, drawn on
 // a 24 by 24 grid. Any other name is left to the host's icon resolver.
@@ -9,7 +10,7 @@ const GLYPHS = new Map<string, string>([
   ['cloud', 'M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z'],
 ]);
 
-export function builtinIcon(name: string): string {
+export function builtinIcon(name: string, colorContext: ColorContext = new ColorContext()): string {
   const d = GLYPHS.get(name);
-  return d === undefined ? '' : `<path d="${d}" stroke="${themeColor('foreground')}" stroke-width="1.5"/>`;
+  return d === undefined ? '' : `<path d="${d}" stroke="${themeColor('foreground', colorContext)}" stroke-width="1.5"/>`;
 }

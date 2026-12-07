@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { colorVariables, mixSrgb, seriesColor, themeColor, type ColorSlot } from '../../src/svg/colors.js';
-import { ON_DARK, ON_LIGHT } from '../../src/svg/ink.js';
-import { CRITICAL, ROOT_STYLE, seriesColor as legacySeriesColor } from '../../src/svg/theme.js';
+import { onDarkColor, onLightColor } from '../../src/svg/ink.js';
+import { criticalColor, rootStyle, seriesColor as legacySeriesColor } from '../../src/svg/theme.js';
 
 describe('generated color expressions', () => {
   it('keeps the existing aliases and contrast colors byte-for-byte', () => {
@@ -19,9 +19,9 @@ describe('generated color expressions', () => {
       foregroundOnDark: 'var(--pele-fg-on-dark,#fff)',
     };
     for (const slot of Object.keys(expected) as ColorSlot[]) expect(themeColor(slot)).toBe(expected[slot]);
-    expect(ON_LIGHT).toBe(expected.foregroundOnLight);
-    expect(ON_DARK).toBe(expected.foregroundOnDark);
-    expect(CRITICAL).toBe(expected.critical);
+    expect(onLightColor()).toBe(expected.foregroundOnLight);
+    expect(onDarkColor()).toBe(expected.foregroundOnDark);
+    expect(criticalColor()).toBe(expected.critical);
   });
 
   it('preserves root declaration order and spelling', () => {
@@ -30,7 +30,7 @@ describe('generated color expressions', () => {
       '--_l:var(--pele-line,#1f1f1f);--_s:var(--pele-surface,#f3f3f3);--_a:var(--pele-surface-alt,#e6e6e6);' +
       '--_b:var(--pele-border,#8a8a8a);--_c:var(--pele-accent,#5b7bd5)';
     expect(colorVariables()).toBe(declarations);
-    expect(ROOT_STYLE).toBe(declarations + ';color:var(--_fg)');
+    expect(rootStyle()).toBe(declarations + ';color:var(--_fg)');
   });
 
   it('preserves all eight series slots, including negative and wrapped indices', () => {

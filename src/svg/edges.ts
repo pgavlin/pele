@@ -1,3 +1,4 @@
+import { ColorContext } from './color-context.js';
 import { themeColor } from './colors.js';
 import { ease } from '../layout/layered.js';
 import type { Label } from '../text/label.js';
@@ -440,20 +441,20 @@ export function fillUnder(d: string, tips: number[], fills: Fill[], tokens?: num
 }
 
 // The fill's ink for an edge on it, or '' for a casing when unknown or when the line style sets a stroke.
-export function edgeInk(fill: Fill, line = ''): string {
-  return (/[";]stroke:/.test(line) ? undefined : ink(fill.shape)) ?? '';
+export function edgeInk(fill: Fill, line = '', colorContext: ColorContext = new ColorContext()): string {
+  return (/[";]stroke:/.test(line) ? undefined : ink(fill.shape, undefined, colorContext)) ?? '';
 }
 
 // Markers with the page color inside them, with the fill's color there instead.
-export function hollowOn(markers: string, fill: Fill): string {
+export function hollowOn(markers: string, fill: Fill, colorContext: ColorContext = new ColorContext()): string {
   const color = /[";]fill:([^;"]*)/.exec(fill.shape)?.[1].trim();
-  return color ? markers.replaceAll(` fill="${themeColor('background')}"`, ` fill="${color}"`) : markers;
+  return color ? markers.replaceAll(` fill="${themeColor('background', colorContext)}"`, ` fill="${color}"`) : markers;
 }
 
 // The ink of the innermost fill that holds the whole edge, '' for a casing where it crosses a border, or undefined off fills.
-export function overFills(d: string, tips: number[], fills: Fill[], line = '', tokens?: number[]): string | undefined {
+export function overFills(d: string, tips: number[], fills: Fill[], line = '', tokens?: number[], colorContext: ColorContext = new ColorContext()): string | undefined {
   const fill = fillUnder(d, tips, fills, tokens);
-  return fill ? edgeInk(fill, line) : fill;
+  return fill ? edgeInk(fill, line, colorContext) : fill;
 }
 
 const CASE = 4;
@@ -479,29 +480,29 @@ export function casing(d: string, markers: string, line = '', thick = false): st
   return attrs || style ? `<g${attrs}${style ? ` style="${style}"` : ''}>${body}</g>` : body;
 }
 
-export function edgeCasing(path: EdgePath, startType: string, endType: string, line = '', thick = false): string {
+export function edgeCasing(path: EdgePath, startType: string, endType: string, line = '', thick = false, colorContext: ColorContext = new ColorContext()): string {
   return casing(
     path.d,
-    marker(startType, path.sx, path.sy, path.sdx, path.sdy, themeColor('background'), themeColor('background')) +
-      marker(endType, path.ex, path.ey, path.edx, path.edy, themeColor('background'), themeColor('background')),
+    marker(startType, path.sx, path.sy, path.sdx, path.sdy, themeColor('background', colorContext), themeColor('background', colorContext)) +
+      marker(endType, path.ex, path.ey, path.edx, path.edy, themeColor('background', colorContext), themeColor('background', colorContext)),
     line,
     thick
   );
 }
 
-export function casingsSvg(casings: string): string {
+export function casingsSvg(casings: string, colorContext: ColorContext = new ColorContext()): string {
   return casings
-    ? `<g class="pele-casings" fill="none" stroke="${themeColor('background')}" stroke-width="${1 + CASE}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${casings}</g>`
+    ? `<g class="pele-casings" fill="none" stroke="${themeColor('background', colorContext)}" stroke-width="${1 + CASE}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">${casings}</g>`
     : '';
 }
 
 // An edge label on a patch of the background, so the line does not run through the text.
-export function edgeLabelSvg(id: string, label: Label, x: number, y: number, attrs: string, icons?: IconResolver): string {
+export function edgeLabelSvg(id: string, label: Label, x: number, y: number, attrs: string, icons?: IconResolver, colorContext: ColorContext = new ColorContext()): string {
   const w = label.width + 8;
   const h = label.height;
   return (
     `<g class="pele-edge-label" data-id="${escText(id)}">` +
-    `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" rx="3" fill="${themeColor('background')}"/>` +
+    `<rect x="${num(x - w / 2)}" y="${num(y - h / 2)}" width="${num(w)}" height="${num(h)}" rx="3" fill="${themeColor('background', colorContext)}"/>` +
     labelSvg(label, x, y, attrs, icons) +
     '</g>'
   );

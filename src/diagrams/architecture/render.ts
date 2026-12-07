@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { tighten, titleRoom } from '../common/fit-width.js';
 import type { Config } from '../../preprocess.js';
@@ -32,11 +33,11 @@ function rank(values: number[]): Map<number, number> {
   return out;
 }
 
-function iconSlot(name: string, x: number, y: number, side: number, icons: IconResolver | undefined): string {
+function iconSlot(name: string, x: number, y: number, side: number, icons: IconResolver | undefined, colorContext: ColorContext = new ColorContext()): string {
   return (
     `<svg class="pele-icon" data-icon="${escText(name)}" x="${num(x)}" y="${num(y)}" width="${num(side)}" height="${num(side)}"` +
     ` viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${
-      icons?.(name) ?? builtinIcon(name)
+      icons?.(name) ?? builtinIcon(name, colorContext)
     }</svg>`
   );
 }
@@ -208,11 +209,11 @@ function pathData(p: number[], startTrim: number, endTrim: number): string {
   return d + `L${num(xs[n - 1])},${num(ys[n - 1])}`;
 }
 
-export function renderArchitecture(model: ArchitectureModel, config: Config, options: RenderOptions): Rendered {
-  return tighten(options, (tight) => draw(model, config, options, tight));
+export function renderArchitecture(model: ArchitectureModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return tighten(options, (tight) => draw(model, config, options, tight, colorContext));
 }
 
-function draw(model: ArchitectureModel, config: Config, options: RenderOptions, tight: boolean): Rendered {
+function draw(model: ArchitectureModel, config: Config, options: RenderOptions, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const iconSize = setting(config, 'iconSize', 48, 8, 512);
   const size = setting(config, 'fontSize', options.fontSize ?? 16, 4, 128);
   const groupPad = Math.min(setting(config, 'padding', 20, 0, 256), tight ? 12 : Infinity);
@@ -439,8 +440,8 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     edgesOut +=
       `<g class="pele-edge" data-id="${id}">` +
       `<path d="${pathData(points, edge.lhsInto && !s.wire ? trimLength + s.gap : 0, edge.rhsInto && !e.wire ? trimLength + e.gap : 0)}"/>` +
-      (edge.lhsInto ? marker('arrow_point', s.x + s.dx * s.gap, s.y + s.dy * s.gap, -s.dx, -s.dy, themeColor('line')) : '') +
-      (edge.rhsInto ? marker('arrow_point', e.x + e.dx * e.gap, e.y + e.dy * e.gap, -e.dx, -e.dy, themeColor('line')) : '') +
+      (edge.lhsInto ? marker('arrow_point', s.x + s.dx * s.gap, s.y + s.dy * s.gap, -s.dx, -s.dy, themeColor('line', colorContext)) : '') +
+      (edge.rhsInto ? marker('arrow_point', e.x + e.dx * e.gap, e.y + e.dy * e.gap, -e.dx, -e.dy, themeColor('line', colorContext)) : '') +
       '</g>';
     let best = -1;
     let bestLength = -1;
@@ -482,7 +483,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
       maxX = Math.max(maxX, x + w / 2);
       minY = Math.min(minY, y - label.height / 2);
       maxY = Math.max(maxY, y + label.height / 2);
-      labelsOut += edgeLabelSvg(`${edge.lhsId}-${edge.rhsId}`, label, x, y, '', icons);
+      labelsOut += edgeLabelSvg(`${edge.lhsId}-${edge.rhsId}`, label, x, y, '', icons, colorContext);
     }
   }
 
@@ -512,14 +513,14 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
       const cy = y + 6 + headH[g] / 2;
       let textX = start;
       if (group.icon) {
-        head += iconSlot(group.icon, start, cy - badge / 2, badge, icons);
+        head += iconSlot(group.icon, start, cy - badge / 2, badge, icons, colorContext);
         textX += badge + 6;
       }
-      head += labelSvg(label, textX + label.width / 2, cy, ` class="pele-cluster-label" fill="${themeColor('muted')}"`, icons);
+      head += labelSvg(label, textX + label.width / 2, cy, ` class="pele-cluster-label" fill="${themeColor('muted', colorContext)}"`, icons);
     }
     clusters +=
       `<g class="pele-cluster" data-id="${escText(group.id)}">` +
-      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="${themeColor('surfaceAlt')}" fill-opacity="0.5" stroke="${themeColor('border')}"${ROUNDED}/>` +
+      `<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(bottom(g) - y)}" fill="${themeColor('surfaceAlt', colorContext)}" fill-opacity="0.5" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
       head +
       '</g>';
   }
@@ -531,12 +532,12 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     const node = nodes[i];
     const at = `data-id="${escText(node.id)}" transform="translate(${num(centerX(i))},${num(Y[nodeRow[i]])})"`;
     if (node.type === 'junction') {
-      nodesOut += `<g class="pele-node pele-junction" ${at}><circle cy="${num(half)}" r="${DOT}" fill="${themeColor('line')}"/></g>`;
+      nodesOut += `<g class="pele-node pele-junction" ${at}><circle cy="${num(half)}" r="${DOT}" fill="${themeColor('line', colorContext)}"/></g>`;
       continue;
     }
     let inner = '';
     if (node.icon) {
-      inner = iconSlot(node.icon, -glyph / 2, (iconSize - glyph) / 2, glyph, icons);
+      inner = iconSlot(node.icon, -glyph / 2, (iconSize - glyph) / 2, glyph, icons, colorContext);
     } else if (node.iconText) {
       const text = layoutLabel(node.iconText, false, measurer, textSize, iconSize - 8);
       const lines = Math.max(1, Math.floor((iconSize - 4) / (text.lineHeight || 1)));
@@ -544,7 +545,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     }
     nodesOut +=
       `<g class="pele-node pele-service" ${at}>` +
-      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="${themeColor('surface')}" stroke="${themeColor('border')}"${ROUNDED}/>` +
+      `<rect x="${num(-half)}" width="${num(iconSize)}" height="${num(iconSize)}" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>` +
       inner +
       labelSvg(labels[i], 0, iconSize + LABEL_GAP + labels[i].height / 2, ' class="pele-label"', icons) +
       '</g>';
@@ -558,7 +559,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
   const oy = Math.round(pad + titleHeight - minY);
   const body =
     (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-    (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round" stroke-linejoin="round">${edgesOut}</g>` : '') +
+    (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round" stroke-linejoin="round">${edgesOut}</g>` : '') +
     (labelsOut ? `<g class="pele-edge-labels" font-size="${small}">${labelsOut}</g>` : '') +
     (nodesOut ? `<g class="pele-nodes">${nodesOut}</g>` : '');
   const svg = svgDocument(
@@ -569,7 +570,7 @@ function draw(model: ArchitectureModel, config: Config, options: RenderOptions, 
     options,
     model,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-      (body ? `<g transform="translate(${ox},${oy})">${body}</g>` : '')
+      (body ? `<g transform="translate(${ox},${oy})">${body}</g>` : ''), colorContext
   );
   return { svg, width, height, links: [] };
 }

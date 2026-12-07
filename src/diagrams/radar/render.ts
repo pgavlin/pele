@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -52,13 +53,13 @@ function polygon(points: Point[]): string {
   return out;
 }
 
-export function renderRadar(model: RadarModel, config: Config, options: RenderOptions): Rendered {
+export function renderRadar(model: RadarModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const natural = option(config, 'width', 320, 1, 4000);
-  return fitWidth(options, natural, 160, (width, tight) => draw(model, config, options, width, (option(config, 'height', 320, 1, 4000) * width) / natural, tight));
+  return fitWidth(options, natural, 160, (width, tight) => draw(model, config, options, width, (option(config, 'height', 320, 1, 4000) * width) / natural, tight, colorContext));
 }
 
 // `tight` is set when the chart does not fit the width it has with its legend beside it.
-function draw(model: RadarModel, config: Config, options: RenderOptions, width: number, height: number, tight: boolean): Rendered {
+function draw(model: RadarModel, config: Config, options: RenderOptions, width: number, height: number, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -122,7 +123,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
       const safe = Number.isFinite(r) ? r : 0;
       return { x: unit[i].x * safe, y: unit[i].y * safe };
     });
-    const color = seriesColor(index);
+    const color = seriesColor(index, colorContext);
     const attrs = ` class="pele-curve" data-id="${escText(curve.name)}" fill="${color}" stroke="${color}"`;
     shapes +=
       graticule === 'circle'
@@ -150,7 +151,7 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
   let legendOut = '';
   legend.forEach((label, index) => {
     const y = legendTop + index * ROW + ROW / 2;
-    const color = seriesColor(index);
+    const color = seriesColor(index, colorContext);
     legendOut +=
       `<g class="pele-legend-item" data-id="${escText(curves[index].name)}">` +
       `<rect x="${num(legendX)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${color}" fill-opacity="0.4" stroke="${color}"/>` +
@@ -168,15 +169,15 @@ function draw(model: RadarModel, config: Config, options: RenderOptions, width: 
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
     `<g transform="${origin}">` +
-    (grid ? `<g class="pele-graticule" fill="none" stroke="${themeColor('surfaceAlt')}">${grid}</g>` : '') +
-    (spokes ? `<path class="pele-axes" d="${spokes}" fill="none" stroke="${themeColor('border')}"/>` : '') +
+    (grid ? `<g class="pele-graticule" fill="none" stroke="${themeColor('surfaceAlt', colorContext)}">${grid}</g>` : '') +
+    (spokes ? `<path class="pele-axes" d="${spokes}" fill="none" stroke="${themeColor('border', colorContext)}"/>` : '') +
     (shapes ? `<g class="pele-curves" fill-opacity="0.2" stroke-width="1.5" stroke-linejoin="round">${shapes}</g>` : '') +
     (labels ? `<g class="pele-axis-labels" font-size="${small}">${labels}</g>` : '') +
     (legendOut ? `<g class="pele-legend" font-size="${small}">${legendOut}</g>` : '') +
     '</g>';
 
   return {
-    svg: svgDocument('radar', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('radar', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

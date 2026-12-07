@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, inheritCrossedDirections, shiftLayout, type CEdge, type CNode, type CompoundResult, type Dir } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
@@ -25,8 +26,12 @@ const EDGE_SEP = 16;
 const RANK_SEP = 48;
 const GROUP_PAD = 20;
 const LOOP = 26;
-const SHAPE_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
-const LINE_ATTRS = ` stroke="${themeColor('border')}"`;
+function shapeAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/flowchart/render.ts:SHAPE_ATTRS', () => (` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`));
+}
+function lineAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/flowchart/render.ts:LINE_ATTRS', () => (` stroke="${themeColor('border', colorContext)}"`));
+}
 
 function numberOption(section: Config, key: string, fallback: number): number {
   const value = section[key];
@@ -38,7 +43,7 @@ export interface FlowVariant {
   type: string;
   prepare(graph: FlowGraph): void;
   layout(nodes: CNode[], edges: CEdge[], dir: Dir, opt: LayeredOptions, tight: boolean): CompoundResult;
-  drawGroup?(c: CNode, label: Label, style: ResolvedStyle, classes: string, id: string, dir: Dir, icons: IconResolver | undefined): string;
+  drawGroup?(c: CNode, label: Label, style: ResolvedStyle, classes: string, id: string, dir: Dir, icons: IconResolver | undefined, colors?: ColorContext): string;
   // The part of a drawGroup group that takes its fill, as [left, top, right, bottom].
   filledBox?(c: CNode, dir: Dir): number[];
 }
@@ -58,13 +63,13 @@ interface NodeView {
   loops: number;
 }
 
-export function renderFlowchart(db: FlowDb, config: Config, options: RenderOptions, variant?: FlowVariant): Rendered {
-  const fitted = (down: boolean): Rendered => tighten(options, (tight) => draw(db, config, options, variant, down, tight));
+export function renderFlowchart(db: FlowDb, config: Config, options: RenderOptions, variant?: FlowVariant, colorContext: ColorContext = new ColorContext()): Rendered {
+  const fitted = (down: boolean): Rendered => tighten(options, (tight) => draw(db, config, options, variant, down, tight, colorContext));
   return runsAcross(db.direction) ? turnToFit(options, fitted) : fitted(false);
 }
 
 // `turned` draws a flowchart that runs across as one that runs down. `tight` sets nodes closer together.
-function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowVariant | undefined, turned: boolean, tight: boolean): Rendered {
+function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowVariant | undefined, turned: boolean, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const groupPad = tight ? 12 : GROUP_PAD;
   const own = variant ? config[variant.type] : undefined;
   const flow = (typeof own === 'object' && own !== null && !Array.isArray(own) ? own : (config.flowchart ?? {})) as Config;
@@ -84,7 +89,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
 
   for (const node of graph.nodes) {
     const style = resolveStyle(
-      node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles
+      node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext
     );
     const textStyle = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const markdown = node.labelType === 'markdown';
@@ -103,7 +108,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
       c.minW = label.width + 2 * groupPad - 12;
     } else {
       const shape = canonicalShape(node.shape);
-      const text = node.img || node.icon || shapeHasLabel(shape) ? node.label : undefined;
+      const text = node.img || node.icon || shapeHasLabel(shape, colorContext) ? node.label : undefined;
       const label = layoutLabel(text, markdown, measurer, fontSize, wrapWidth, textStyle);
       let w: number;
       let h: number;
@@ -117,7 +122,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
         dy = node.pos === 't' ? -ah / 2 : ah / 2;
         if (label.height === 0) dy = 0;
       } else {
-        const s = shapeSize(shape, label.width, label.height);
+        const s = shapeSize(shape, label.width, label.height, colorContext);
         w = s.w;
         h = s.h;
         dy = s.dy;
@@ -146,7 +151,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
   // The edges on one side of a node spread along it; a picture or an icon keeps them at its middle.
   views.forEach((view, i) => {
     if (view.node.isGroup) cnodes[i].span = Infinity;
-    else if (!view.node.img && !view.node.icon) cnodes[i].span = shapeSpan(view.shape, view.w, view.h, flowsSideways(i));
+    else if (!view.node.img && !view.node.icon) cnodes[i].span = shapeSpan(view.shape, view.w, view.h, flowsSideways(i), colorContext);
   });
 
   const cedges: CEdge[] = [];
@@ -221,7 +226,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     const id = escText(node.id);
     if (c.isGroup && variant?.drawGroup && c.parent < 0) {
       if (paints(view.style.shape) && variant.filledBox) fills.push({ box: variant.filledBox(c, rootDir), shape: view.style.shape });
-      clusters += variant.drawGroup(c, view.label, view.style, classes, id, rootDir, icons);
+      clusters += variant.drawGroup(c, view.label, view.style, classes, id, rootDir, icons, colorContext);
       continue;
     }
     if (c.isGroup) {
@@ -230,11 +235,11 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
       const titleY = y - c.h / 2 + 8 + view.label.height / 2;
       const struck = titleCrossed(c, view.label.width, titleX, crossings);
       // A title drawn over the edges sits on a halo in the theme's colors.
-      const titleAttrs = ` class="pele-cluster-label"${struck ? ` fill="${themeColor('muted')}"` : inkFill(view.style, themeColor('muted'))}${view.style.text}`;
-      if (struck) struckTitles += struckTitle(view.label, titleX, titleY, titleAttrs, id, cnodes, i, icons);
+      const titleAttrs = ` class="pele-cluster-label"${struck ? ` fill="${themeColor('muted', colorContext)}"` : inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`;
+      if (struck) struckTitles += struckTitle(view.label, titleX, titleY, titleAttrs, id, cnodes, i, icons, colorContext);
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${id}">` +
-        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(view.style.shape)}/>` +
+        `<rect x="${num(x - c.w / 2)}" y="${num(y - c.h / 2)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape)}/>` +
         (struck ? '' : labelSvg(view.label, titleX, titleY, titleAttrs, icons)) +
         '</g>';
       continue;
@@ -262,10 +267,10 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
         node.shape === 'icon'
           ? ''
           : node.shape === 'iconCircle'
-            ? `<circle cy="${num(top + box / 2)}" r="${num(box / 2)}"${SHAPE_ATTRS}${view.style.shape}/>`
+            ? `<circle cy="${num(top + box / 2)}" r="${num(box / 2)}"${shapeAttrs(colorContext)}${view.style.shape}/>`
             : `<rect x="${num(-box / 2)}" y="${num(top)}" width="${num(box)}" height="${num(box)}" rx="${
                 node.shape === 'iconRounded' ? 8 : 0
-              }"${SHAPE_ATTRS}${view.style.shape}/>`;
+              }"${shapeAttrs(colorContext)}${view.style.shape}/>`;
       const glyph = box * 0.6;
       inner =
         frame +
@@ -275,8 +280,8 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
           icons?.(node.icon) ?? ''
         }</svg>`;
     } else {
-      inner = drawShape(view.shape, w, h, SHAPE_ATTRS + view.style.shape, LINE_ATTRS + view.style.line);
-      if (shapeFilled(view.shape)) ink = inkFill(view.style);
+      inner = drawShape(view.shape, w, h, shapeAttrs(colorContext) + view.style.shape, lineAttrs(colorContext) + view.style.line, colorContext);
+      if (shapeFilled(view.shape, colorContext)) ink = inkFill(view.style, undefined, colorContext);
     }
 
     let text = labelSvg(view.label, 0, view.dy, ` class="pele-label"${ink}${view.style.text}`, icons);
@@ -313,7 +318,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     const ce = cedges[i];
     const edge = drawn[i];
     const label = edgeLabels[i];
-    const style = edge.style.length > 0 || edge.cssCompiledStyles.length > 0 ? resolveStyle(edge.cssCompiledStyles.concat(edge.style)) : undefined;
+    const style = edge.style.length > 0 || edge.cssCompiledStyles.length > 0 ? resolveStyle(edge.cssCompiledStyles.concat(edge.style), colorContext) : undefined;
     if (edge.thickness !== 'invisible') {
       const startType = edge.arrowTypeStart;
       const endType = edge.arrowTypeEnd;
@@ -327,17 +332,17 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
         const route = ce.route.slice();
         const leaves = reach.of(ce.src, endSide(route, 0, cnodes[ce.src]));
         const arrives = reach.of(ce.dst, endSide(route, route.length - 3, cnodes[ce.dst]));
-        insetRoute(route, 0, views[ce.src], cnodes[ce.src]);
-        insetRoute(route, route.length - 3, views[ce.dst], cnodes[ce.dst]);
+        insetRoute(route, 0, views[ce.src], cnodes[ce.src], colorContext);
+        insetRoute(route, route.length - 3, views[ce.dst], cnodes[ce.dst], colorContext);
         path = routePath(route, edge.curve, markerTrim(startType), markerTrim(endType), leaves, arrives);
       }
-      const over = overFills(path.d, [path.sx, path.sy, path.ex, path.ey], fills, style?.line, path.tokens);
-      const color = over || (style?.stroke && edge.thickness !== 'invisible' ? esc(style.stroke) : themeColor('line'));
+      const over = overFills(path.d, [path.sx, path.sy, path.ex, path.ey], fills, style?.line, path.tokens, colorContext);
+      const color = over || (style?.stroke && edge.thickness !== 'invisible' ? esc(style.stroke) : themeColor('line', colorContext));
       let attrs = '';
       if (edge.thickness === 'thick') attrs += ' stroke-width="2.5"';
       else if (edge.thickness === 'dotted') attrs += ' stroke-dasharray="3 4"';
       const classes = classNames(edge.classes.replace(/edge-thickness-normal|edge-pattern-solid|flowchart-link/g, ''));
-      if (over === '') casings += edgeCasing(path, startType, endType, style?.line, edge.thickness === 'thick');
+      if (over === '') casings += edgeCasing(path, startType, endType, style?.line, edge.thickness === 'thick', colorContext);
       edgesOut +=
         `<g class="pele-edge${classes}" data-id="${escText(edge.id)}"${over ? ` stroke="${over}"` : ''}${style?.line ?? ''}>` +
         `<path d="${path.d}"${attrs}/>` +
@@ -348,7 +353,7 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     if (label.width > 0) {
       const x = ce.labelX;
       const y = ce.labelY;
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, style?.text ?? '', icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, style?.text ?? '', icons, colorContext);
     }
   }
 
@@ -361,11 +366,11 @@ function draw(db: FlowDb, config: Config, options: RenderOptions, variant: FlowV
     db,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (struckTitles ? `<g class="pele-cluster-titles">${struckTitles}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${edgeSize}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
 
   return { svg, width, height, links };

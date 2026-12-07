@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { cnode, compoundLayout, direction, shiftLayout, type CEdge, type CNode } from '../../layout/compound.js';
 import { titleLabel } from '../../svg/title.js';
@@ -5,7 +6,7 @@ import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num, sharedStyle, spanStyle, textStyle, type IconResolver } from '../../svg/builder.js';
 import { clusterTitleX, markCrossings, type Crossings } from '../../svg/cluster.js';
 import { casing, casingsSvg, edgeInk, edgeLabelSvg, fillUnder, hollowOn, routePath, type Fill } from '../../svg/edges.js';
-import { ON_DARK, ON_LIGHT, ink, inkFill, paints } from '../../svg/ink.js';
+import { onDarkColor, onLightColor, ink, inkFill, paints } from '../../svg/ink.js';
 import { svgDocument } from '../../svg/root.js';
 import { ROUNDED, classNames, resolveStyle, rounded, setsFill, type ResolvedStyle } from '../../svg/theme.js';
 import { hasMath, labelLine, layoutLabel, lineMiddle, type Label } from '../../text/label.js';
@@ -37,7 +38,9 @@ const NO_WRAP = 1e6;
 const NO_LOOPS: Loop[] = [];
 const PORT_GAP = 18;
 const PORT_MARGIN = 14;
-const BOX_ATTRS = ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`;
+function boxAttrs(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/er/render.ts:BOX_ATTRS', () => (` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`));
+}
 
 function numberOption(config: Config, key: string, fallback: number): number {
   const value = (config.er as Config | undefined)?.[key];
@@ -128,13 +131,13 @@ function cellText(raw: string): string {
   return converted === raw ? raw : converted.replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function renderEr(db: ErDb, config: Config, options: RenderOptions): Rendered {
-  if (!runsAcross(db.direction)) return draw(db, config, options, false);
-  return turnToFit(options, (down) => draw(db, config, options, down));
+export function renderEr(db: ErDb, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (!runsAcross(db.direction)) return draw(db, config, options, false, colorContext);
+  return turnToFit(options, (down) => draw(db, config, options, down, colorContext));
 }
 
 // `turned` draws a diagram that runs across as one that runs down.
-function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean): Rendered {
+function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const graph = buildErGraph(db);
   const monospaced = Array.isArray(options.monospace) && options.monospace.includes('attributes');
   const size = options.fontSize ?? 16;
@@ -198,7 +201,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
   for (let i = 0; i < graph.nodes.length; i++) {
     const node = graph.nodes[i];
     const style = resolveStyle(
-      node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles
+      node.cssStyles.length > 0 ? node.cssCompiledStyles.concat(node.cssStyles) : node.cssCompiledStyles, colorContext
     );
     const base = (style.bold ? Style.Bold : 0) | (style.italic ? Style.Italic : 0);
     const mono = monospaced && !/[";]font-family:/.test(style.text) ? Style.Mono : 0;
@@ -336,8 +339,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       if (paints(view.style.shape)) fills.push({ box: [x, y, x + c.w, y + c.h], shape: view.style.shape });
       clusters +=
         `<g class="pele-cluster${classes}" data-id="${escText(node.id)}">` +
-        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt')}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border')}"${rounded(view.style.shape)}/>` +
-        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted'))}${view.style.text}`, icons) +
+        `<rect x="${num(x)}" y="${num(y)}" width="${num(c.w)}" height="${num(c.h)}" fill="${themeColor('surfaceAlt', colorContext)}"${setsFill(view.style.shape) ? '' : ' fill-opacity="0.5"'} stroke="${themeColor('border', colorContext)}"${rounded(view.style.shape)}/>` +
+        labelSvg(view.label, titleX, y + 8 + view.label.height / 2, ` class="pele-cluster-label"${inkFill(view.style, themeColor('muted', colorContext), colorContext)}${view.style.text}`, icons) +
         '</g>';
       continue;
     }
@@ -347,8 +350,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
     const x0 = -w / 2;
     const y0 = -h / 2;
     const text = view.style.text;
-    const color = inkFill(view.style);
-    const muted = color || ` fill="${themeColor('muted')}"`;
+    const color = inkFill(view.style, undefined, colorContext);
+    const muted = color || ` fill="${themeColor('muted', colorContext)}"`;
     const shape = `x="${num(x0)}" y="${num(y0)}" width="${num(w)}" height="${num(h)}"`;
     let name = labelSvg(view.label, 0, view.rows.length > 0 ? y0 + view.headH / 2 : 0, ` class="pele-label"${color}${text}`, icons);
     const display = decodeEntities(node.alias || node.label);
@@ -362,10 +365,10 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
 
     let body: string;
     if (view.rows.length === 0) {
-      body = `<rect ${shape}${rounded(BOX_ATTRS + view.style.shape)}/>` + name;
+      body = `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape)}/>` + name;
     } else {
       const rowLine = Math.round(view.rowSize * 1.5);
-      const lineColor = view.style.stroke ? esc(view.style.stroke) : themeColor('border');
+      const lineColor = view.style.stroke ? esc(view.style.stroke) : themeColor('border', colorContext);
       let stripes = '';
       let cells = '';
       let y = y0 + view.headH;
@@ -393,15 +396,15 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       }
       const dividerY = num(y0 + view.headH);
       // Keep row shading light on light fills and dark on dark fills to preserve text contrast.
-      const tone = ink(view.style.shape);
-      const shade = tone === ON_LIGHT ? ON_DARK : tone === ON_DARK ? ON_LIGHT : themeColor('background');
+      const tone = ink(view.style.shape, undefined, colorContext);
+      const shade = tone === onLightColor(colorContext) ? onDarkColor(colorContext) : tone === onDarkColor(colorContext) ? onLightColor(colorContext) : themeColor('background', colorContext);
       body =
-        `<rect ${shape}${rounded(BOX_ATTRS + view.style.shape)}/>` +
+        `<rect ${shape}${rounded(boxAttrs(colorContext) + view.style.shape)}/>` +
         // Over a fill the diagram chose, the shading is a tint of that fill. The opacity is on the
         // group because the two parts of the last row overlap.
         `<g class="pele-er-stripes" fill="${shade}"${view.style.shape.includes('fill:') ? ' opacity="0.6"' : ''}>${stripes}</g>` +
         `<path class="pele-er-divider" d="M${num(x0)},${dividerY}H${num(x0 + w)}" stroke="${lineColor}"/>` +
-        `<rect ${shape} fill="none" stroke="${themeColor('border')}"${rounded(view.style.line)}/>` +
+        `<rect ${shape} fill="none" stroke="${themeColor('border', colorContext)}"${rounded(view.style.line)}/>` +
         name +
         `<g class="pele-er-attributes" font-size="${view.rowSize}">${cells}</g>`;
     }
@@ -446,8 +449,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
         const turn = num(y + MARKER_LENGTH);
         const out = num(y + MARKER_LENGTH + LOOP);
         d = `M${num(x - spread)},${num(y)}V${turn}C${num(x - spread)},${out} ${num(x + spread)},${out} ${num(x + spread)},${turn}V${num(y)}`;
-        start = erMarker(edge.arrowTypeStart, x - spread, y, 0, -1);
-        end = erMarker(edge.arrowTypeEnd, x + spread, y, 0, -1);
+        start = erMarker(edge.arrowTypeStart, x - spread, y, 0, -1, colorContext);
+        end = erMarker(edge.arrowTypeEnd, x + spread, y, 0, -1, colorContext);
         ce.labelX = x;
         ce.labelY = y + far + label.height / 2;
       } else {
@@ -456,8 +459,8 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
         const turn = num(x + MARKER_LENGTH);
         const out = num(x + MARKER_LENGTH + LOOP);
         d = `M${num(x)},${num(y - spread)}H${turn}C${out},${num(y - spread)} ${out},${num(y + spread)} ${turn},${num(y + spread)}H${num(x)}`;
-        start = erMarker(edge.arrowTypeStart, x, y - spread, -1, 0);
-        end = erMarker(edge.arrowTypeEnd, x, y + spread, -1, 0);
+        start = erMarker(edge.arrowTypeStart, x, y - spread, -1, 0, colorContext);
+        end = erMarker(edge.arrowTypeEnd, x, y + spread, -1, 0, colorContext);
         ce.labelX = x + far + label.width / 2;
         ce.labelY = y;
       }
@@ -473,15 +476,15 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
       const stub = direct ? 0 : MARKER_LENGTH;
       const path = routePath(route, undefined, stub, stub);
       d = stub > 0 ? `M${num(path.sx)},${num(path.sy)}L${path.d.slice(1)}L${num(path.ex)},${num(path.ey)}` : path.d;
-      start = erMarker(edge.arrowTypeStart, path.sx, path.sy, path.sdx, path.sdy);
-      end = erMarker(edge.arrowTypeEnd, path.ex, path.ey, path.edx, path.edy);
+      start = erMarker(edge.arrowTypeStart, path.sx, path.sy, path.sdx, path.sdy, colorContext);
+      end = erMarker(edge.arrowTypeEnd, path.ex, path.ey, path.edx, path.edy, colorContext);
     }
     const under = fillUnder(d, [], fills);
-    const over = under ? edgeInk(under) : under;
+    const over = under ? edgeInk(under, undefined, colorContext) : under;
     if (over === '') casings += casing(d, start + end);
     if (under && over) {
-      start = hollowOn(start, under);
-      end = hollowOn(end, under);
+      start = hollowOn(start, under, colorContext);
+      end = hollowOn(end, under, colorContext);
     }
     const dashed = edge.pattern === 'dashed';
     edgesOut +=
@@ -493,7 +496,7 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
     if (label.width > 0) {
       const x = ce.labelX;
       const y = ce.labelY;
-      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', icons);
+      labelsOut += edgeLabelSvg(edge.id, label, x, y, '', icons, colorContext);
     }
   }
 
@@ -506,10 +509,10 @@ function draw(db: ErDb, config: Config, options: RenderOptions, turned: boolean)
     db,
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       (clusters ? `<g class="pele-clusters">${clusters}</g>` : '') +
-      casingsSvg(casings) +
-      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line')}" stroke-linecap="round">${edgesOut}</g>` : '') +
+      casingsSvg(casings, colorContext) +
+      (edgesOut ? `<g class="pele-edges" fill="none" stroke="${themeColor('line', colorContext)}" stroke-linecap="round">${edgesOut}</g>` : '') +
       (labelsOut ? `<g class="pele-edge-labels" font-size="${smallSize}">${labelsOut}</g>` : '') +
-      `<g class="pele-nodes">${nodesOut}</g>`
+      `<g class="pele-nodes">${nodesOut}</g>`, colorContext
   );
 
   return { svg, width, height, links };

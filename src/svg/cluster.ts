@@ -1,3 +1,4 @@
+import { ColorContext } from './color-context.js';
 import { themeColor, mixSrgb } from './colors.js';
 import type { CNode } from '../layout/compound.js';
 import type { Label } from '../text/label.js';
@@ -58,12 +59,12 @@ export function struckTitle(
   id: string,
   nodes: readonly { parent: number }[],
   index: number,
-  icons?: IconResolver
+  icons?: IconResolver, colorContext: ColorContext = new ColorContext()
 ): string {
   let depth = 1;
   for (let p = nodes[index].parent; p >= 0 && depth < 8; p = nodes[p].parent) depth++;
   // Each cluster is half its fill over what is behind it.
-  const fill = mixSrgb(themeColor('surfaceAlt'), themeColor('background'), 100 * (1 - 0.5 ** depth));
+  const fill = mixSrgb(themeColor('surfaceAlt', colorContext), themeColor('background', colorContext), 100 * (1 - 0.5 ** depth), colorContext);
   return (
     `<g class="pele-cluster-title" data-id="${id}">` +
     labelSvg(label, x, y, ` fill="none" stroke="${fill}" stroke-width="5" stroke-linejoin="round"`, icons) +

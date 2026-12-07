@@ -1,3 +1,4 @@
+import { ColorContext } from './color-context.js';
 import { themeColor } from './colors.js';
 import type { CNode } from '../layout/compound.js';
 import { num } from './builder.js';
@@ -81,7 +82,8 @@ function rect(w: number, h: number, a: string, rx = ''): string {
   return `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h)}"${rx}${a}/>`;
 }
 
-const SHAPES: Record<string, ShapeDef> = {
+function shapeDefinitions(colorContext: ColorContext = new ColorContext()): Record<string, ShapeDef> {
+  return colorContext.memo('svg/shapes.ts:SHAPES', () => ({
   rect: { size: box, span: flat, draw: (w, h, a) => rect(w, h, rounded(a)) },
   rounded: {
     size: box,
@@ -252,20 +254,20 @@ const SHAPES: Record<string, ShapeDef> = {
     inset: roundInset,
     span: roundSpan,
     size: fixed(14, 14),
-    draw: (w, _h, _a, line) => `<circle r="${num(w / 2)}" fill="${themeColor('line')}"${line}/>`,
+    draw: (w, _h, _a, line) => `<circle r="${num(w / 2)}" fill="${themeColor('line', colorContext)}"${line}/>`,
   },
   'fr-circ': {
     noLabel: true,
     inset: roundInset,
     span: roundSpan,
     size: fixed(18, 18),
-    draw: (w, _h, a, line) => `<circle r="${num(w / 2)}"${a}/><circle r="${num(w / 2 - 4)}" fill="${themeColor('line')}"${line}/>`,
+    draw: (w, _h, a, line) => `<circle r="${num(w / 2)}"${a}/><circle r="${num(w / 2 - 4)}" fill="${themeColor('line', colorContext)}"${line}/>`,
   },
   fork: {
     noLabel: true,
     span: (w, h, sideways) => (sideways ? h : w) - 8,
     size: fixed(72, 8),
-    draw: (w, h, _a, line) => rect(w, h, ` fill="${themeColor('line')}"${line}`, ' rx="2"'),
+    draw: (w, h, _a, line) => rect(w, h, ` fill="${themeColor('line', colorContext)}"${line}`, ' rx="2"'),
   },
   'notch-rect': {
     size: box,
@@ -408,7 +410,7 @@ const SHAPES: Record<string, ShapeDef> = {
     size: box,
     span: flat,
     draw: (w, h, a, line) =>
-      rect(w, h, a.replace(`stroke="${themeColor('border')}"`, 'stroke="none"')) +
+      rect(w, h, a.replace(`stroke="${themeColor('border', colorContext)}"`, 'stroke="none"')) +
       `<path d="M${num(-w / 2)},${num(-h / 2)}H${num(w / 2)}M${num(-w / 2)},${num(h / 2)}H${num(w / 2)}" fill="none"${line}/>`,
   },
   folder: {
@@ -617,7 +619,8 @@ const SHAPES: Record<string, ShapeDef> = {
       `<rect x="${num(-w / 2 + 6)}" y="${num(-h / 2 + 8)}" width="${num(w - 12)}" height="${num(h - 8)}"${rounded(a)}/>` +
       `<rect x="${num(-w / 2)}" y="${num(-h / 2)}" width="${num(w)}" height="${num(h - 4)}"${rounded(a)}/>`,
   },
-};
+}));
+}
 
 function brace(x: number, h: number, dir: number, line: string): string {
   const y = h / 2;
@@ -637,34 +640,38 @@ function wave(w: number, h: number, a: string): string {
   )},0Z"${a}/>`;
 }
 
-const FALLBACK = SHAPES.rect;
+function fallbackShape(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/shapes.ts:FALLBACK', () => (shapeDefinitions(colorContext).rect));
+}
 
 // Looked up through a Map so that names like "constructor" cannot reach Object.prototype.
-const BY_NAME = new Map(Object.entries(SHAPES));
-
-export function shapeSize(shape: string, tw: number, th: number): ShapeSize {
-  return (BY_NAME.get(shape) ?? FALLBACK).size(tw, th);
+function shapesByName(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('svg/shapes.ts:BY_NAME', () => (new Map(Object.entries(shapeDefinitions(colorContext)))));
 }
 
-export function drawShape(shape: string, w: number, h: number, a: string, line: string): string {
-  return (BY_NAME.get(shape) ?? FALLBACK).draw(w, h, a, line);
+export function shapeSize(shape: string, tw: number, th: number, colorContext: ColorContext = new ColorContext()): ShapeSize {
+  return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).size(tw, th);
 }
 
-export function shapeInset(shape: string, w: number, h: number, side: number, t = 0): number {
-  return BY_NAME.get(shape)?.inset?.(w, h, side, t) ?? 0;
+export function drawShape(shape: string, w: number, h: number, a: string, line: string, colorContext: ColorContext = new ColorContext()): string {
+  return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).draw(w, h, a, line);
+}
+
+export function shapeInset(shape: string, w: number, h: number, side: number, t = 0, colorContext: ColorContext = new ColorContext()): number {
+  return shapesByName(colorContext).get(shape)?.inset?.(w, h, side, t) ?? 0;
 }
 
 // How much of a side of the shape edges may spread along, when the flow runs down or, if `sideways`, across.
-export function shapeSpan(shape: string, w: number, h: number, sideways: boolean): number {
-  return Math.max(0, BY_NAME.get(shape)?.span?.(w, h, sideways) ?? 0);
+export function shapeSpan(shape: string, w: number, h: number, sideways: boolean, colorContext: ColorContext = new ColorContext()): number {
+  return Math.max(0, shapesByName(colorContext).get(shape)?.span?.(w, h, sideways) ?? 0);
 }
 
-export function shapeHasLabel(shape: string): boolean {
-  return BY_NAME.get(shape)?.noLabel !== true;
+export function shapeHasLabel(shape: string, colorContext: ColorContext = new ColorContext()): boolean {
+  return shapesByName(colorContext).get(shape)?.noLabel !== true;
 }
 
-export function shapeFilled(shape: string): boolean {
-  return (BY_NAME.get(shape) ?? FALLBACK).bare !== true;
+export function shapeFilled(shape: string, colorContext: ColorContext = new ColorContext()): boolean {
+  return (shapesByName(colorContext).get(shape) ?? fallbackShape(colorContext)).bare !== true;
 }
 
 // The side of a node's layout box that a route end lies on: 0 top, 1 right, 2 bottom, 3 left, or -1 for none.
@@ -677,14 +684,14 @@ export function endSide(route: number[], at: number, c: CNode): number {
 }
 
 // Moves a route end from a node's layout box onto the outline of the shape drawn in it.
-export function insetRoute(route: number[], at: number, view: { shape: string; w: number; h: number }, c: CNode): void {
+export function insetRoute(route: number[], at: number, view: { shape: string; w: number; h: number }, c: CNode, colorContext: ColorContext = new ColorContext()): void {
   if (c.isGroup) return;
   const side = endSide(route, at, c);
   if (side === 0 || side === 2) {
-    const amount = shapeInset(view.shape, view.w, view.h, side, route[at] - c.x) + (c.h - view.h) / 2;
+    const amount = shapeInset(view.shape, view.w, view.h, side, route[at] - c.x, colorContext) + (c.h - view.h) / 2;
     route[at + 1] += side === 0 ? amount : -amount;
   } else if (side >= 0) {
-    const amount = shapeInset(view.shape, view.w, view.h, side, route[at + 1] - c.y) + (c.w - view.w) / 2;
+    const amount = shapeInset(view.shape, view.w, view.h, side, route[at + 1] - c.y, colorContext) + (c.w - view.w) / 2;
     route[at] += side === 3 ? amount : -amount;
   }
 }

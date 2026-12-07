@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -13,7 +14,9 @@ import type { VennModel, VennSubset } from './types.js';
 
 const RADIUS = 100;
 const MAX_GROWTH = 1.6;
-const NO_STYLE = resolveStyle([]);
+function noStyle(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/venn/render.ts:NO_STYLE', () => (resolveStyle([], colorContext)));
+}
 
 interface Region {
   sets: string[];
@@ -31,7 +34,7 @@ function keyOf(ids: string[]): string {
   return ids.length === 1 ? ids[0] : JSON.stringify(ids);
 }
 
-export function renderVenn(model: VennModel, _config: Config, options: RenderOptions): Rendered {
+export function renderVenn(model: VennModel, _config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const tiny = Math.round(size * 0.8125);
@@ -52,10 +55,10 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
   }
   const styleOf = (key: string): ResolvedStyle => {
     const declared = styles.get(key);
-    if (!declared) return NO_STYLE;
+    if (!declared) return noStyle(colorContext);
     const list: string[] = [];
     for (const [property, value] of declared) list.push(`${property}:${value}`);
-    return resolveStyle(list);
+    return resolveStyle(list, colorContext);
   };
 
   // Circles that touch each circle; only those can cut into a region of it.
@@ -161,8 +164,8 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
 
   let sets = '';
   placed.forEach((c, i) => {
-    const color = seriesColor(i);
-    const style = regions.get(c.id)?.style ?? NO_STYLE;
+    const color = seriesColor(i, colorContext);
+    const style = regions.get(c.id)?.style ?? noStyle(colorContext);
     sets += `<circle class="pele-venn-set" data-id="${escText(c.id)}" cx="${num(c.x)}" cy="${num(c.y)}" r="${num(c.r)}" fill="${color}" fill-opacity="0.2" stroke="${color}"${style.shape}/>`;
   });
 
@@ -193,11 +196,11 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
     let content = '';
     for (const line of region.lines) {
       const own = line.id === undefined ? region.style.text : styleOf(line.id).text;
-      const color = ink(fill, own);
+      const color = ink(fill, own, colorContext);
       const attrs =
         line.id === undefined
           ? ` class="pele-label"${line.size === size ? '' : ` font-size="${line.size}"`}${color ? ` fill="${color}"` : ''}${own}`
-          : ` class="pele-venn-text" data-id="${escText(line.id)}" font-size="${tiny}" fill="${color ?? themeColor('muted')}"${own}`;
+          : ` class="pele-venn-text" data-id="${escText(line.id)}" font-size="${tiny}" fill="${color ?? themeColor('muted', colorContext)}"${own}`;
       content += labelSvg(line.label, x, y + line.label.height / 2, attrs);
       y += line.label.height;
     }
@@ -214,7 +217,7 @@ export function renderVenn(model: VennModel, _config: Config, options: RenderOpt
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
       `<g class="pele-venn-sets">${sets}</g>` +
       (overlaps ? `<g class="pele-venn-overlaps">${overlaps}</g>` : '') +
-      (labels ? `<g class="pele-venn-labels">${labels}</g>` : '')
+      (labels ? `<g class="pele-venn-labels">${labels}</g>` : ''), colorContext
   );
   return { svg, width, height, links: [] };
 }

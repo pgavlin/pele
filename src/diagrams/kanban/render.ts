@@ -1,9 +1,10 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
 import { esc, escText, labelSvg, num, textStyle, type IconResolver } from '../../svg/builder.js';
 import { svgDocument } from '../../svg/root.js';
-import { CRITICAL, ROUNDED, classNames } from '../../svg/theme.js';
+import { criticalColor, ROUNDED, classNames } from '../../svg/theme.js';
 import { labelLine, layoutLabel, lineMiddle, withHeights, type Label, type Span } from '../../text/label.js';
 import { Style, defaultMeasurer, type TextMeasurer } from '../../text/measurer.js';
 import { linkUrl, relAttr, safeUrl } from '../../util/url.js';
@@ -23,12 +24,14 @@ const ICON_GAP = 6;
 // Mermaid names five priorities and gives Medium no color. Matching here ignores case. The high
 // ones are marked in the critical color and the low ones in the muted one, the nearer to Medium
 // the fainter. They are not series colors, as a theme may put those in any order.
-const PRIORITY = new Map([
-  ['very high', `stroke="${CRITICAL}"`],
-  ['high', `stroke="${CRITICAL}" opacity="0.5"`],
-  ['low', `stroke="${themeColor('muted')}" opacity="0.5"`],
-  ['very low', `stroke="${themeColor('muted')}"`],
-]);
+function priorityStyles(colorContext: ColorContext = new ColorContext()) {
+  return colorContext.memo('diagrams/kanban/render.ts:PRIORITY', () => (new Map([
+  ['very high', `stroke="${criticalColor(colorContext)}"`],
+  ['high', `stroke="${criticalColor(colorContext)}" opacity="0.5"`],
+  ['low', `stroke="${themeColor('muted', colorContext)}" opacity="0.5"`],
+  ['very low', `stroke="${themeColor('muted', colorContext)}"`],
+])));
+}
 
 // Lays out text for a fixed width. A word too long for a line is broken between characters,
 // because a card cannot grow sideways to hold it.
@@ -119,7 +122,7 @@ interface Card {
 
 const has = (name: string | undefined): boolean => !!name && iconMarkup(name) !== '';
 
-export function renderKanban(model: KanbanModel, config: Config, options: RenderOptions): Rendered {
+export function renderKanban(model: KanbanModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const line = Math.round(size * 1.5);
@@ -221,11 +224,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
     const section = sections[index];
     const row = Math.floor(index / perRow);
     let body =
-      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="${themeColor('surface')}"${ROUNDED}/>` +
+      `<rect width="${columnWidth}" height="${num(rowHeights[row])}" fill="${themeColor('surface', colorContext)}"${ROUNDED}/>` +
       textBlock(titles[index], COLUMN_PAD + 4, COLUMN_PAD, ' class="pele-cluster-label" font-weight="var(--_hw)"', icons) +
       `<text class="pele-count" x="${edge}" y="${num(
         COLUMN_PAD + line / 2 + small * 0.35
-      )}" text-anchor="end" font-size="${small}" fill="${themeColor('muted')}">${section.items.length}</text>`;
+      )}" text-anchor="end" font-size="${small}" fill="${themeColor('muted', colorContext)}">${section.items.length}</text>`;
     if (has(section.icon)) {
       body += iconSvg(section.icon!, edge - countWidths[index] - ICON_GAP - glyph, COLUMN_PAD + (line - glyph) / 2, glyph, icons);
     }
@@ -234,8 +237,8 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
     for (const card of cards[index]) {
       const item = card.item;
       const priority = (item.priority ?? '').trim().toLowerCase();
-      const color = PRIORITY.get(priority);
-      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${ROUNDED}/>`;
+      const color = priorityStyles(colorContext).get(priority);
+      let inner = `<rect width="${cardWidth}" height="${num(card.height)}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${ROUNDED}/>`;
       if (color !== undefined) {
         inner += `<path class="pele-priority" d="M2.5,5V${num(card.height - 5)}" fill="none" ${color} stroke-width="3" stroke-linecap="round"/>`;
       }
@@ -248,11 +251,11 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
         const top = bottom - card.meta;
         const href = baseUrl ? linkUrl(safeUrl(baseUrl.replace('#TICKET#', () => item.ticket!)), options) : undefined;
         if (href === undefined) {
-          inner += textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('muted')}"`, icons);
+          inner += textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('muted', colorContext)}"`, icons);
         } else {
           inner +=
             `<a href="${esc(href)}" target="_blank"${relAttr(options)}>` +
-            textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('accent')}"`, icons) +
+            textBlock(card.ticket, CARD_PAD, top, ` class="pele-ticket" fill="${themeColor('accent', colorContext)}"`, icons) +
             '</a>';
           links.push({ id: item.id, href, internal: false });
         }
@@ -262,7 +265,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
           card.assigned,
           cardWidth - CARD_PAD,
           bottom - card.assigned.height,
-          ` class="pele-assigned" fill="${themeColor('muted')}"`,
+          ` class="pele-assigned" fill="${themeColor('muted', colorContext)}"`,
           icons,
           true
         );
@@ -285,7 +288,7 @@ export function renderKanban(model: KanbanModel, config: Config, options: Render
   const content = labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') + out;
 
   return {
-    svg: svgDocument('kanban', totalWidth, totalHeight, size, options, {}, content),
+    svg: svgDocument('kanban', totalWidth, totalHeight, size, options, {}, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links,

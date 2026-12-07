@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -42,38 +43,38 @@ function tagWidth(tag: Label): number {
   return NOTCH + 4 + tag.width + 6;
 }
 
-function symbol(type: number, x: number, y: number, color: string): string {
+function symbol(type: number, x: number, y: number, color: string, colorContext: ColorContext = new ColorContext()): string {
   const at = `cx="${num(x)}" cy="${num(y)}"`;
   if (type === commitType.HIGHLIGHT) {
     return `<rect x="${num(x - DOT - 1)}" y="${num(y - DOT - 1)}" width="${2 * DOT + 2}" height="${2 * DOT + 2}" rx="2" fill="${color}"/>`;
   }
   if (type === commitType.MERGE) {
-    return `<circle ${at} r="${DOT - 1}" fill="${themeColor('background')}" stroke="${color}" stroke-width="2"/><circle ${at} r="2.5" fill="${color}"/>`;
+    return `<circle ${at} r="${DOT - 1}" fill="${themeColor('background', colorContext)}" stroke="${color}" stroke-width="2"/><circle ${at} r="2.5" fill="${color}"/>`;
   }
   const dot = `<circle ${at} r="${DOT}" fill="${color}"/>`;
   if (type === commitType.REVERSE) {
     return (
       dot +
-      `<path d="M${num(x - 3)},${num(y - 3)}l6,6M${num(x - 3)},${num(y + 3)}l6,-6" fill="none" stroke="${themeColor('background')}" stroke-width="1.5" stroke-linecap="round"/>`
+      `<path d="M${num(x - 3)},${num(y - 3)}l6,6M${num(x - 3)},${num(y + 3)}l6,-6" fill="none" stroke="${themeColor('background', colorContext)}" stroke-width="1.5" stroke-linecap="round"/>`
     );
   }
   if (type === commitType.CHERRY_PICK) {
     return (
       dot +
-      `<path d="M${num(x - 2.6)},${num(y + 1)}L${num(x + 0.8)},${num(y - 4.2)}L${num(x + 2.6)},${num(y + 1)}" fill="none" stroke="${themeColor('background')}" stroke-linejoin="round"/>` +
-      `<circle cx="${num(x - 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background')}"/>` +
-      `<circle cx="${num(x + 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background')}"/>`
+      `<path d="M${num(x - 2.6)},${num(y + 1)}L${num(x + 0.8)},${num(y - 4.2)}L${num(x + 2.6)},${num(y + 1)}" fill="none" stroke="${themeColor('background', colorContext)}" stroke-linejoin="round"/>` +
+      `<circle cx="${num(x - 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background', colorContext)}"/>` +
+      `<circle cx="${num(x + 2.6)}" cy="${num(y + 2.2)}" r="1.8" fill="${themeColor('background', colorContext)}"/>`
     );
   }
   return dot;
 }
 
-export function renderGit(model: GitModel, config: Config, options: RenderOptions): Rendered {
-  if (model.direction !== 'LR') return draw(model, config, options, model.direction);
-  return turnToFit(options, (down) => draw(model, config, options, down ? 'TB' : 'LR'));
+export function renderGit(model: GitModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  if (model.direction !== 'LR') return draw(model, config, options, model.direction, colorContext);
+  return turnToFit(options, (down) => draw(model, config, options, down ? 'TB' : 'LR', colorContext));
 }
 
-function draw(model: GitModel, config: Config, options: RenderOptions, direction: GitModel['direction']): Rendered {
+function draw(model: GitModel, config: Config, options: RenderOptions, direction: GitModel['direction'], colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.75);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -218,7 +219,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
   if (showBranches) {
     for (let i = 0; i < laneCount; i++) {
       const name = names[i];
-      const color = seriesColor(i);
+      const color = seriesColor(i, colorContext);
       const c = cross[i];
       const w = name.width + 16;
       const h = name.height + 4;
@@ -234,7 +235,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
         grow(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
         branches +=
           `<rect x="${num(cx - w / 2)}" y="${num(cy - h / 2)}" width="${num(w)}" height="${num(h)}" fill="${color}"${ROUNDED}/>` +
-          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i) || ` fill="${themeColor('background')}"`));
+          labelSvg(name, cx, cy, ' class="pele-label"' + (seriesInkFill(i, colorContext) || ` fill="${themeColor('background', colorContext)}"`));
       }
       branches += '</g>';
     }
@@ -268,7 +269,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       const c1 = cross[parent.lane];
       const m1 = parent.m;
       if (parent.lane === view.lane) {
-        lines += `<path class="pele-edge" d="M${point(m1, c1)}L${point(m2, c2)}" stroke="${seriesColor(view.lane)}"/>`;
+        lines += `<path class="pele-edge" d="M${point(m1, c1)}L${point(m2, c2)}" stroke="${seriesColor(view.lane, colorContext)}"/>`;
         continue;
       }
       const merged = j > 0 && commit.type === commitType.MERGE;
@@ -298,7 +299,7 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       }
       curves +=
         `<path class="pele-edge${merged ? ' pele-edge-merge' : picked ? ' pele-edge-cherry-pick' : ''}" d="${d}" ` +
-        `stroke="${seriesColor(merged ? parent.lane : view.lane)}"${picked ? ' stroke-dasharray="4 3"' : ''}/>`;
+        `stroke="${seriesColor(merged ? parent.lane : view.lane, colorContext)}"${picked ? ' stroke-dasharray="4 3"' : ''}/>`;
     }
   }
 
@@ -312,13 +313,13 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
     // Merges and cherry-picks carry a message Mermaid makes up; only a written one is worth showing.
     const written = commit.type < commitType.MERGE && commit.message !== '';
     let body = written ? `<title>${escText(commit.message)}</title>` : '';
-    body += symbol(type, x, y, seriesColor(view.lane));
+    body += symbol(type, x, y, seriesColor(view.lane, colorContext), colorContext);
 
     if (label !== undefined && label.lines.length > 0) {
       const w = label.width;
       const h = label.height;
       const back = (cx: number, cy: number): string =>
-        `<rect x="${num(cx - w / 2 - 2)}" y="${num(cy - h / 2 + 2)}" width="${num(w + 4)}" height="${num(h - 4)}" rx="3" fill="${themeColor('background')}"/>`;
+        `<rect x="${num(cx - w / 2 - 2)}" y="${num(cy - h / 2 + 2)}" width="${num(w + 4)}" height="${num(h - 4)}" rx="3" fill="${themeColor('background', colorContext)}"/>`;
       if (rotate) {
         // The text ends beside the commit and trails back the way the history came.
         const k = (HALF * h) / 2;
@@ -351,9 +352,9 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
       grow(left, cy - h / 2, left + w, cy + h / 2);
       body +=
         '<g class="pele-tag">' +
-        `<path d="M${num(left)},${num(cy)}L${num(left + NOTCH)},${num(cy - h / 2)}H${num(left + w)}V${num(cy + h / 2)}H${num(left + NOTCH)}Z" fill="${themeColor('surface')}" stroke="${themeColor('border')}" stroke-linejoin="round"/>` +
-        `<circle cx="${num(left + NOTCH)}" cy="${num(cy)}" r="1.5" fill="${themeColor('border')}"/>` +
-        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ` fill="${themeColor('foreground')}"`) +
+        `<path d="M${num(left)},${num(cy)}L${num(left + NOTCH)},${num(cy - h / 2)}H${num(left + w)}V${num(cy + h / 2)}H${num(left + NOTCH)}Z" fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}" stroke-linejoin="round"/>` +
+        `<circle cx="${num(left + NOTCH)}" cy="${num(cy)}" r="1.5" fill="${themeColor('border', colorContext)}"/>` +
+        labelSvg(tag, left + NOTCH + 4 + tag.width / 2, cy, ` fill="${themeColor('foreground', colorContext)}"`) +
         '</g>';
     }
 
@@ -375,11 +376,11 @@ function draw(model: GitModel, config: Config, options: RenderOptions, direction
     `<g transform="translate(${num(dx)},${num(dy)})">` +
     (branches ? `<g class="pele-branches" fill="none" font-size="${medium}">${branches}</g>` : '') +
     (curves || lines ? `<g class="pele-edges" fill="none" stroke-width="2" stroke-linecap="round">${curves}${lines}</g>` : '') +
-    (commits ? `<g class="pele-commits" font-size="${small}" fill="${themeColor('muted')}">${commits}</g>` : '') +
+    (commits ? `<g class="pele-commits" font-size="${small}" fill="${themeColor('muted', colorContext)}">${commits}</g>` : '') +
     '</g>';
 
   return {
-    svg: svgDocument('gitGraph', width, height, size, options, model, content),
+    svg: svgDocument('gitGraph', width, height, size, options, model, content, colorContext),
     width,
     height,
     links: [],

@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import { PeleError } from '../../errors.js';
 import type { Config } from '../../preprocess.js';
@@ -55,7 +56,7 @@ function aligned(label: Label, x: number, y: number, anchor: 'start' | 'middle' 
   return labelSvg(label, x + (anchor === 'start' ? label.width / 2 : anchor === 'end' ? -label.width / 2 : 0), y, '');
 }
 
-export function renderXyChart(model: XyChartModel, config: Config, options: RenderOptions): Rendered {
+export function renderXyChart(model: XyChartModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   if (model.plots.length === 0) {
     throw new PeleError('No Plot to render, please provide a plot with some data', 'semantic', { type: 'xychart' });
   }
@@ -267,7 +268,7 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
   let pointLabels = '';
   let bar = 0;
   plots.forEach((plot, index) => {
-    const color = seriesColor(index);
+    const color = seriesColor(index, colorContext);
     const id = plot.title ? ` data-id="${escText(plot.title)}"` : '';
     // A series declared before the categories can hold more values than there are categories.
     const n = x.type === 'band' ? Math.min(plot.data.length, count) : plot.data.length;
@@ -384,7 +385,7 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
     const row = Math.max(ROW, label.height + 6);
     if (ly + row > height) break;
     const y = ly + row / 2;
-    const color = seriesColor(index);
+    const color = seriesColor(index, colorContext);
     legendOut +=
       `<g class="pele-legend-item" data-id="${escText(plots[index].title)}">` +
       (plots[index].type === 'bar'
@@ -397,17 +398,17 @@ export function renderXyChart(model: XyChartModel, config: Config, options: Rend
 
   const content =
     labelSvg(title, width / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    (grid ? `<path class="pele-grid" d="${grid}" stroke="${themeColor('surfaceAlt')}"/>` : '') +
+    (grid ? `<path class="pele-grid" d="${grid}" stroke="${themeColor('surfaceAlt', colorContext)}"/>` : '') +
     `<g class="pele-plot">${series}${lines}</g>` +
-    (axis ? `<path class="pele-axis" d="${axis}" fill="none" stroke="${themeColor('border')}"/>` : '') +
-    (labels ? `<g class="pele-axis-labels" font-size="${small}" fill="${themeColor('muted')}">${labels}</g>` : '') +
+    (axis ? `<path class="pele-axis" d="${axis}" fill="none" stroke="${themeColor('border', colorContext)}"/>` : '') +
+    (labels ? `<g class="pele-axis-labels" font-size="${small}" fill="${themeColor('muted', colorContext)}">${labels}</g>` : '') +
     (titles ? `<g class="pele-axis-titles" font-size="${small}">${titles}</g>` : '') +
     (outside ? `<g class="pele-data-labels" font-size="${tiny}">${outside}</g>` : '') +
     (pointLabels ? `<g class="pele-point-labels" font-size="${tiny}">${pointLabels}</g>` : '') +
     (legendOut ? `<g class="pele-legend" font-size="${small}">${legendOut}</g>` : '');
 
   return {
-    svg: svgDocument('xychart', width, height, size, options, model, content),
+    svg: svgDocument('xychart', width, height, size, options, model, content, colorContext),
     width,
     height,
     links: [],

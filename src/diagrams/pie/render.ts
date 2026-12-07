@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -40,12 +41,12 @@ function slice(start: number, end: number, outer: number, inner: number): string
   );
 }
 
-export function renderPie(model: PieModel, config: Config, options: RenderOptions): Rendered {
-  return fitWidth(options, RADIUS * 2, 140, (diameter, tight) => draw(model, config, options, diameter / 2, tight));
+export function renderPie(model: PieModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return fitWidth(options, RADIUS * 2, 140, (diameter, tight) => draw(model, config, options, diameter / 2, tight, colorContext));
 }
 
 // `tight` is set when the chart does not fit the width it has with its legend beside it.
-function draw(model: PieModel, config: Config, options: RenderOptions, radius: number, tight: boolean): Rendered {
+function draw(model: PieModel, config: Config, options: RenderOptions, radius: number, tight: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.875);
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
@@ -115,7 +116,7 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
     const share = shares[index];
     if (share === 0) return;
     const end = angle + share * Math.PI * 2;
-    slices += `<path class="pele-slice" data-id="${escText(label)}" d="${slice(angle, end, radius, inner)}" fill="${seriesColor(index)}"/>`;
+    slices += `<path class="pele-slice" data-id="${escText(label)}" d="${slice(angle, end, radius, inner)}" fill="${seriesColor(index, colorContext)}"/>`;
     const mid = (angle + end) / 2;
     const text = (share * 100).toFixed(0) + '%';
     if (narrow[index]) {
@@ -128,12 +129,12 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
       outside += `<text x="${num(x)}" y="${num(y + small * 0.35)}">${text}</text>`;
     } else {
       const r = radius * textPosition;
-      labels += `<text x="${num(Math.sin(mid) * r)}" y="${num(-Math.cos(mid) * r + small * 0.35)}"${seriesInkFill(index)}>${text}</text>`;
+      labels += `<text x="${num(Math.sin(mid) * r)}" y="${num(-Math.cos(mid) * r + small * 0.35)}"${seriesInkFill(index, colorContext)}>${text}</text>`;
     }
     angle = end;
   });
   if (slices === '') {
-    slices = `<circle class="pele-slice" r="${radius}" fill="none" stroke="${themeColor('border')}"/>`;
+    slices = `<circle class="pele-slice" r="${radius}" fill="none" stroke="${themeColor('border', colorContext)}"/>`;
   }
 
   let legendOut = '';
@@ -156,7 +157,7 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
     const y = ly + index * ROW + ROW / 2;
     legendOut +=
       `<g class="pele-legend-item" data-id="${escText(entries[index][0])}">` +
-      `<rect x="${num(lx)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${seriesColor(index)}"/>` +
+      `<rect x="${num(lx)}" y="${num(y - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2" fill="${seriesColor(index, colorContext)}"/>` +
       labelSvg(label, lx + SWATCH + 8 + label.width / 2, y, '') +
       '</g>';
   });
@@ -165,9 +166,9 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
   const totalHeight = Math.ceil(height + titleHeight + 2 * pad);
   const content =
     labelSvg(title, totalWidth / 2, pad + title.height / 2, ' class="pele-title" font-weight="var(--_tw)"') +
-    `<g class="pele-slices" transform="translate(${num(cx)},${num(cy)})" stroke="${themeColor('background')}" stroke-width="1" stroke-linejoin="round">${slices}</g>` +
+    `<g class="pele-slices" transform="translate(${num(cx)},${num(cy)})" stroke="${themeColor('background', colorContext)}" stroke-width="1" stroke-linejoin="round">${slices}</g>` +
     (labels
-      ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle" fill="${themeColor('background')}">${labels}</g>`
+      ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle" fill="${themeColor('background', colorContext)}">${labels}</g>`
       : '') +
     (outside
       ? `<g class="pele-slice-labels" transform="translate(${num(cx)},${num(cy)})" font-size="${small}" text-anchor="middle">${outside}</g>`
@@ -175,7 +176,7 @@ function draw(model: PieModel, config: Config, options: RenderOptions, radius: n
     (legendOut ? `<g class="pele-legend" font-size="${small}">${legendOut}</g>` : '');
 
   return {
-    svg: svgDocument('pie', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('pie', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

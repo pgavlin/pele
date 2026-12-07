@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { escText, labelSvg, num } from '../../svg/builder.js';
@@ -61,7 +62,7 @@ function setting(config: Config, key: string, fallback: number, min: number, max
   return typeof value === 'number' && value >= min && value <= max ? value : fallback;
 }
 
-export function renderCynefin(model: CynefinModel, config: Config, options: RenderOptions): Rendered {
+export function renderCynefin(model: CynefinModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const small = Math.round(size * 0.8125);
   const itemSize = Math.round(size * 0.875);
@@ -153,25 +154,25 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
 
   let fills = '';
   for (const [name, , , color] of QUADRANTS) {
-    fills += `<path class="pele-cynefin-region" data-id="${name}" d="${regions.get(name)!}" fill="${seriesColor(color)}" fill-opacity="0.14"/>`;
+    fills += `<path class="pele-cynefin-region" data-id="${name}" d="${regions.get(name)!}" fill="${seriesColor(color, colorContext)}" fill-opacity="0.14"/>`;
   }
   const boundaries =
-    `<g class="pele-cynefin-boundaries" fill="none" stroke="${themeColor('border')}" stroke-dasharray="6 3">` +
+    `<g class="pele-cynefin-boundaries" fill="none" stroke="${themeColor('border', colorContext)}" stroke-dasharray="6 3">` +
     `<path d="${curvePath(fold)}"/><path d="${curvePath(west)}"/><path d="${curvePath(east)}"/>` +
-    `<path class="pele-cynefin-cliff" d="${curvePath(drop)}" stroke="${themeColor('line')}" stroke-width="2" stroke-dasharray="none" stroke-linecap="round"/></g>`;
+    `<path class="pele-cynefin-cliff" d="${curvePath(drop)}" stroke="${themeColor('line', colorContext)}" stroke-width="2" stroke-dasharray="none" stroke-linecap="round"/></g>`;
   const oval = ellipsePath(cx, cy, rx, ry);
   const ellipse =
-    `<path d="${oval}" fill="${themeColor('background')}"/>` +
+    `<path d="${oval}" fill="${themeColor('background', colorContext)}"/>` +
     `<path class="pele-cynefin-region" data-id="confusion" d="${oval}" fill="${seriesColor(
-      CONFUSION_COLOR
-    )}" fill-opacity="0.18" stroke="${themeColor('border')}" stroke-dasharray="4 2"/>`;
+      CONFUSION_COLOR, colorContext
+    )}" fill-opacity="0.18" stroke="${themeColor('border', colorContext)}" stroke-dasharray="4 2"/>`;
 
   const drawBlock = (b: Block): string => {
     let y = b.cy - b.h / 2;
     let out = labelSvg(b.title, b.cx, y + b.title.height / 2, ' class="pele-label" font-weight="var(--_hw)"');
     y += b.title.height;
     for (const s of b.subtitles) {
-      out += labelSvg(s, b.cx, y + s.height / 2, ` class="pele-cynefin-subtitle" font-size="${small}" font-style="italic" fill="${themeColor('muted')}"`);
+      out += labelSvg(s, b.cx, y + s.height / 2, ` class="pele-cynefin-subtitle" font-size="${small}" font-style="italic" fill="${themeColor('muted', colorContext)}"`);
       y += s.height;
     }
     y += HEAD_GAP - ITEM_GAP;
@@ -181,8 +182,8 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
         `<g class="pele-node${item.overflow ? ' pele-cynefin-overflow' : ''}"${item.overflow ? '' : ` data-id="${escText(item.text)}"`}>` +
         `<rect x="${num(b.cx - item.w / 2)}" y="${num(y)}" width="${num(item.w)}" height="${num(
           item.h
-        )}" fill="${themeColor('background')}" stroke="${themeColor('border')}"${item.overflow ? ' stroke-dasharray="3 2"' : ''}${ROUNDED}/>` +
-        labelSvg(item.label, b.cx, y + item.h / 2, ` class="pele-label" font-size="${itemSize}"${item.overflow ? ` fill="${themeColor('muted')}"` : ''}`, icons) +
+        )}" fill="${themeColor('background', colorContext)}" stroke="${themeColor('border', colorContext)}"${item.overflow ? ' stroke-dasharray="3 2"' : ''}${ROUNDED}/>` +
+        labelSvg(item.label, b.cx, y + item.h / 2, ` class="pele-label" font-size="${itemSize}"${item.overflow ? ` fill="${themeColor('muted', colorContext)}"` : ''}`, icons) +
         '</g>';
       y += item.h;
     }
@@ -260,7 +261,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
     const el = Math.hypot(ex - qx, ey - qy) || 1;
     const ux = (ex - qx) / el;
     const uy = (ey - qy) / el;
-    const head = marker('arrow_point', ex, ey, ux, uy, themeColor('line'));
+    const head = marker('arrow_point', ex, ey, ux, uy, themeColor('line', colorContext));
     ex -= ux * markerTrim('arrow_point');
     ey -= uy * markerTrim('arrow_point');
 
@@ -275,7 +276,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
     }
     edges +=
       `<g class="pele-edge" data-id="${transition.from}-${transition.to}">` +
-      `<path d="M${num(sx)},${num(sy)}Q${num(qx)},${num(qy)} ${num(ex)},${num(ey)}" fill="none" stroke="${themeColor('line')}"/>` +
+      `<path d="M${num(sx)},${num(sy)}Q${num(qx)},${num(qy)} ${num(ex)},${num(ey)}" fill="none" stroke="${themeColor('line', colorContext)}"/>` +
       head +
       text +
       '</g>';
@@ -292,7 +293,7 @@ export function renderCynefin(model: CynefinModel, config: Config, options: Rend
     (edges ? `<g class="pele-edges">${edges}</g>` : '');
 
   return {
-    svg: svgDocument('cynefin', totalWidth, totalHeight, size, options, model, content),
+    svg: svgDocument('cynefin', totalWidth, totalHeight, size, options, model, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],

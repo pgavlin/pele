@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { esc, escText, labelSvg, num } from '../../svg/builder.js';
@@ -48,17 +49,17 @@ function rounded(value: number): number {
 }
 
 // A colour from the configuration, as an inline style that overrides the series colour.
-function fillStyle(color: unknown): string {
-  return typeof color === 'string' ? resolveStyle([`fill:${color}`]).shape : '';
+function fillStyle(color: unknown, colorContext: ColorContext = new ColorContext()): string {
+  return typeof color === 'string' ? resolveStyle([`fill:${color}`], colorContext).shape : '';
 }
 
-export function renderSankey(model: SankeyModel, config: Config, options: RenderOptions): Rendered {
+export function renderSankey(model: SankeyModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
   const conf = isRecord(config.sankey) ? config.sankey : {};
   const natural = numberOption(conf, 'width', 600, 1, 10000);
-  return fitWidth(options, natural, 160, (chartWidth) => draw(model, conf, options, chartWidth, natural));
+  return fitWidth(options, natural, 160, (chartWidth) => draw(model, conf, options, chartWidth, natural, colorContext));
 }
 
-function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWidth: number, natural: number): Rendered {
+function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWidth: number, natural: number, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const least = Math.round(size * 0.625);
   // Labels shrink with a chart narrowed to fit, as they would if the whole picture were scaled down.
@@ -107,13 +108,13 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
   const custom = new Map<string, string>();
   if (isRecord(conf.nodeColors)) {
     for (const [id, color] of Object.entries(conf.nodeColors)) {
-      const style = fillStyle(color);
+      const style = fillStyle(color, colorContext);
       if (style) custom.set(id, style);
     }
   }
   const nodeStyle = (i: number): string => custom.get(model.nodes[i].id) ?? '';
   // Match the whole fill to preserve semicolons in escaped entities.
-  const nodeColor = (i: number): string => /^ style="fill:(.*);"$/.exec(nodeStyle(i))?.[1] ?? seriesColor(i);
+  const nodeColor = (i: number): string => /^ style="fill:(.*);"$/.exec(nodeStyle(i))?.[1] ?? seriesColor(i, colorContext);
 
   // Labels sit beside the bars, on the side that faces the middle of the chart unless that
   // side is crowded.
@@ -160,7 +161,7 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
     const height = Math.max(node.height, 1);
     nodesOut += `<rect class="pele-sankey-node" data-id="${escText(id)}" x="${num(node.x)}" y="${num(node.y)}" width="${num(
       nodeWidth
-    )}" height="${num(height)}" rx="${num(Math.min(2, height / 2))}" fill="${seriesColor(i)}"${nodeStyle(i)}/>`;
+    )}" height="${num(height)}" rx="${num(Math.min(2, height / 2))}" fill="${seriesColor(i, colorContext)}"${nodeStyle(i)}/>`;
 
     const label = labels[i];
     const overlapsLabel = (left: number, y: number): boolean => (bands.get(Math.floor(y / lineHeight)) ?? []).some((other) =>
@@ -187,18 +188,18 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
     const { value, after, y } = label;
     const x = after ? node.x + nodeWidth + LABEL_GAP : node.x - LABEL_GAP;
     const position = ` x="${num(x)}" y="${num(y + small * 0.35)}" text-anchor="${after ? 'start' : 'end'}"`;
-    const text = esc(name) + (value ? ` <tspan class="pele-sankey-value" fill="${themeColor('muted')}">${esc(value)}</tspan>` : '');
+    const text = esc(name) + (value ? ` <tspan class="pele-sankey-value" fill="${themeColor('muted', colorContext)}">${esc(value)}</tspan>` : '');
     labelsOut +=
       `<g class="pele-label" data-id="${escText(id)}">` +
       (outlined
-        ? `<text${position} fill="none" stroke="${themeColor('background')}" stroke-width="3" stroke-linejoin="round">${esc(name)}${
+        ? `<text${position} fill="none" stroke="${themeColor('background', colorContext)}" stroke-width="3" stroke-linejoin="round">${esc(name)}${
             value ? ' ' + esc(value) : ''
           }</text>`
         : '') +
       `<text${position}>${text}</text></g>`;
   });
 
-  const fixed = linkColor === 'gradient' || linkColor === 'source' || linkColor === 'target' ? '' : fillStyle(linkColor);
+  const fixed = linkColor === 'gradient' || linkColor === 'source' || linkColor === 'target' ? '' : fillStyle(linkColor, colorContext);
   // Without an idPrefix diagrams share gradient ids, and Chrome then uses a hidden or differently
   // themed copy's gradient. Other characters would end the url() and void the whole fill.
   const idPrefix = options.idPrefix ?? '';
@@ -210,7 +211,7 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
     const half = Math.max(link.thickness, 1) / 2;
     const x0 = nodes[link.source].x + nodeWidth;
     const x1 = nodes[link.target].x;
-    let paint = `fill="${seriesColor(end)}"${fixed || nodeStyle(end)}`;
+    let paint = `fill="${seriesColor(end, colorContext)}"${fixed || nodeStyle(end)}`;
     if (gradient) {
       // Ids come from the gradient itself, so diagrams sharing a prefix agree on them. The colour
       // after the url() is the fallback.
@@ -256,7 +257,7 @@ function draw(model: SankeyModel, conf: Config, options: RenderOptions, chartWid
       `<g class="pele-sankey-links" fill-opacity="0.4">${linksOut}</g>` +
       `<g class="pele-sankey-nodes">${nodesOut}</g>` +
       `<g class="pele-labels" font-size="${small}">${labelsOut}</g>` +
-      '</g>'
+      '</g>', colorContext
   );
 
   return { svg, width, height, links: [] };

@@ -1,3 +1,4 @@
+import { ColorContext } from '../../svg/color-context.js';
 import { themeColor } from '../../svg/colors.js';
 import type { Config } from '../../preprocess.js';
 import { titleLabel } from '../../svg/title.js';
@@ -44,13 +45,13 @@ function leftLabel(label: Label, left: number, cy: number, icons: RenderOptions[
   return out;
 }
 
-export function renderMindmap(model: MindmapModel, config: Config, options: RenderOptions): Rendered {
-  return turnToFit(options, (down) => draw(model, config, options, down));
+export function renderMindmap(model: MindmapModel, config: Config, options: RenderOptions, colorContext: ColorContext = new ColorContext()): Rendered {
+  return turnToFit(options, (down) => draw(model, config, options, down, colorContext));
 }
 
 // `down` draws the map as an outline: the root at the top, and each level set in under its parent.
 // It is far narrower than branches spreading to both sides, and as tall as it needs to be.
-function draw(model: MindmapModel, config: Config, options: RenderOptions, down: boolean): Rendered {
+function draw(model: MindmapModel, config: Config, options: RenderOptions, down: boolean, colorContext: ColorContext = new ColorContext()): Rendered {
   const size = options.fontSize ?? 16;
   const measurer = options.measurer ?? defaultMeasurer(options.fontFamily, options.fontFamilyMono);
   const pad = options.padding ?? 8;
@@ -101,7 +102,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
       h[i] = th + (pill ? 6 : 0);
       anchor[i] = h[i] / 2;
     } else {
-      const s = shapeSize(shape, tw, th);
+      const s = shapeSize(shape, tw, th, colorContext);
       w[i] = s.w;
       h[i] = s.h;
       dy[i] = s.dy;
@@ -234,7 +235,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
 
     if (i === 0 || parent[i] === 0) flush(nodes[k - 1].section);
     if (i > 0 && down) {
-      if (parent[i] === 0) color = seriesColor(node.section ?? 0);
+      if (parent[i] === 0) color = seriesColor(node.section ?? 0, colorContext);
       const p = parent[i];
       // The link drops from under its parent and turns in to the node's left. It starts where
       // the link to the sibling above turned in, so each stretch of a shared trunk has one color.
@@ -243,21 +244,21 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
       const x1 = x[p] - w[p] / 2 + Math.min(stem, w[p] / 2);
       const y1 = trunk[p] || y[p] + h[p];
       const left = cx - w[i] / 2;
-      const x2 = left + (shape ? shapeInset(shape, w[i], h[i], 3) : 0);
+      const x2 = left + (shape ? shapeInset(shape, w[i], h[i], 3, undefined, colorContext) : 0);
       const y2 = top + anchor[i];
       const bend = Math.max(0, Math.min(BEND, x2 - x1, y2 - y1));
       // The next link carries on from where this one leaves the trunk, so the trunk has no gap.
       trunk[p] = y2 - bend;
       edges += `<path class="pele-edge" d="M${num(x1)},${num(y1)}V${num(y2 - bend)}Q${num(x1)},${num(y2)} ${num(x1 + bend)},${num(y2)}H${num(x2)}"/>`;
     } else if (i > 0) {
-      if (parent[i] === 0) color = seriesColor(node.section ?? 0);
+      if (parent[i] === 0) color = seriesColor(node.section ?? 0, colorContext);
       const p = parent[i];
       const dir = side[i];
       const from = dir > 0 ? 1 : 3;
-      const x1 = x[p] + dir * (w[p] / 2 - (shapes[p] ? shapeInset(shapes[p], w[p], h[p], from) : 0));
+      const x1 = x[p] + dir * (w[p] / 2 - (shapes[p] ? shapeInset(shapes[p], w[p], h[p], from, undefined, colorContext) : 0));
       const y1 = y[p] + anchor[p];
       const near = cx - (dir * w[i]) / 2;
-      const x2 = near + (shape ? dir * shapeInset(shape, w[i], h[i], 4 - from) : 0);
+      const x2 = near + (shape ? dir * shapeInset(shape, w[i], h[i], 4 - from, undefined, colorContext) : 0);
       const y2 = top + anchor[i];
       const mid = num((x1 + x2) / 2);
       edges += `<path class="pele-edge" d="M${num(x1)},${num(y1)}C${mid},${num(y1)} ${mid},${num(y2)} ${num(x2)},${num(y2)}"/>`;
@@ -269,7 +270,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
     // The root is neutral.
     const tint = ` fill="${color}" fill-opacity="${TINT}" stroke="${color}"`;
     let inner = '';
-    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`) : drawShape(shape, w[i], h[i], ` fill="${themeColor('surface')}" stroke="${themeColor('border')}"`, ` stroke="${themeColor('border')}"`);
+    if (shape) inner = i > 0 ? drawShape(shape, w[i], h[i], tint, ` stroke="${color}"`, colorContext) : drawShape(shape, w[i], h[i], ` fill="${themeColor('surface', colorContext)}" stroke="${themeColor('border', colorContext)}"`, ` stroke="${themeColor('border', colorContext)}"`, colorContext);
     else if (pill) inner = `<rect x="${num(-w[i] / 2)}" y="${num(-h[i] / 2)}" width="${num(w[i])}" height="${num(h[i])}" rx="${num(h[i] / 2)}"${tint}/>`;
     let shift = 0;
     if (node.icon && drawn[i]) {
@@ -297,7 +298,7 @@ function draw(model: MindmapModel, config: Config, options: RenderOptions, down:
     `<g transform="translate(${num(pad - minX + (width - maxX + minX) / 2)},${num(pad + titleHeight - minY)})">${out}</g>`;
 
   return {
-    svg: svgDocument('mindmap', totalWidth, totalHeight, size, options, {}, content),
+    svg: svgDocument('mindmap', totalWidth, totalHeight, size, options, {}, content, colorContext),
     width: totalWidth,
     height: totalHeight,
     links: [],
