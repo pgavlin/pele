@@ -58,9 +58,11 @@
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build-debug": "node scripts/build.mjs --debug",
     "vendor:csstools": "node scripts/vendor-csstools.mjs",
     "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.api.json",
     "test": "vitest run --exclude \"tests/website/**\"",
+    "test:build": "node --test scripts/build.test.mjs",
     "test:website": "vitest run tests/website",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
     "test:watch": "vitest --exclude \"tests/website/**\"",

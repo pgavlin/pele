@@ -4,22 +4,25 @@ import { readFileSync, readdirSync, rmSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { browserBuild } from './browser-build.mjs';
 
-rmSync('dist', { recursive: true, force: true });
+const debug = process.argv.includes('--debug');
+const outdir = debug ? 'dist-debug' : 'dist';
+rmSync(outdir, { recursive: true, force: true });
 
+const mode = { minify: !debug, keepNames: debug, sourcemap: debug ? 'linked' : false };
 const shared = {
   bundle: true,
   format: 'esm',
   target: 'es2022',
-  minify: true,
+  ...mode,
   charset: 'utf8',
   legalComments: 'none',
   logLevel: 'warning',
 };
 
 // One file with every diagram type.
-await build({ ...shared, entryPoints: ['src/index.ts'], outfile: 'dist/pele.js' });
+await build({ ...shared, entryPoints: ['src/index.ts'], outfile: `${outdir}/pele.js` });
 
-await build({ ...browserBuild, outfile: 'dist/pele.global.js' });
+await build({ ...browserBuild, ...mode, outfile: `${outdir}/pele.global.js` });
 
 // The same code in pieces: a core, one entry per diagram type, and a loader that fetches a type
 // when it is first needed. Code that several of them use goes into shared chunks.
@@ -31,13 +34,13 @@ const result = await build({
     lazy: 'src/lazy.ts',
     ...Object.fromEntries(types.map((type) => [`diagrams/${type}`, `src/entries/${type}.ts`])),
   },
-  outdir: 'dist/esm',
+  outdir: `${outdir}/esm`,
   splitting: true,
   chunkNames: 'chunks/[hash]',
   metafile: true,
 });
 
-execFileSync('npx', ['tsc', '-p', 'tsconfig.json'], { stdio: 'inherit' });
+execFileSync('npx', ['tsc', '-p', 'tsconfig.json', '--outDir', outdir], { stdio: 'inherit' });
 
 const kb = (bytes) => (bytes / 1024).toFixed(1) + ' kB';
 const measure = (files) => {
@@ -52,7 +55,7 @@ const measure = (files) => {
 };
 const sizes = (files) => {
   const [raw, gz] = measure(files);
-  return `${kb(raw)} minified, ${kb(gz)} gzipped`;
+  return `${kb(raw)} ${debug ? 'unminified' : 'minified'}, ${kb(gz)} gzipped`;
 };
 
 // Everything an entry needs before it can run: itself and the chunks it imports statically.
@@ -68,14 +71,14 @@ function closure(entry) {
   return [...seen];
 }
 
-console.log(`dist/pele.js  ${sizes(['dist/pele.js'])}`);
-console.log(`dist/pele.global.js  ${sizes(['dist/pele.global.js'])}`);
-console.log(`dist/esm/core.js with its chunks  ${sizes(closure('dist/esm/core.js'))}`);
-console.log(`dist/esm/lazy.js with its chunks  ${sizes(closure('dist/esm/lazy.js'))}`);
+console.log(`${outdir}/pele.js  ${sizes([`${outdir}/pele.js`])}`);
+console.log(`${outdir}/pele.global.js  ${sizes([`${outdir}/pele.global.js`])}`);
+console.log(`${outdir}/esm/core.js with its chunks  ${sizes(closure(`${outdir}/esm/core.js`))}`);
+console.log(`${outdir}/esm/lazy.js with its chunks  ${sizes(closure(`${outdir}/esm/lazy.js`))}`);
 if (process.argv.includes('--sizes')) {
-  const core = new Set(closure('dist/esm/core.js'));
-  const rows = types.map((type) => [type, ...measure(closure(`dist/esm/diagrams/${type}.js`).filter((file) => !core.has(file)))]);
+  const core = new Set(closure(`${outdir}/esm/core.js`));
+  const rows = types.map((type) => [type, ...measure(closure(`${outdir}/esm/diagrams/${type}.js`).filter((file) => !core.has(file)))]);
   rows.sort((a, b) => b[1] - a[1]);
   console.log('\nAdded to the core by each type, loaded alone:');
-  for (const [type, raw, gz] of rows) console.log(`  ${type.padEnd(16)} ${kb(raw).padStart(9)} minified, ${kb(gz).padStart(8)} gzipped`);
+  for (const [type, raw, gz] of rows) console.log(`  ${type.padEnd(16)} ${kb(raw).padStart(9)} ${debug ? 'unminified' : 'minified'}, ${kb(gz).padStart(8)} gzipped`);
 }

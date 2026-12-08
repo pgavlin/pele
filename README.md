@@ -224,6 +224,19 @@ npm run build
 npm run bench
 ```
 
+For readable bundles with preserved function names and linked source maps, run:
+
+```sh
+npm run build-debug
+```
+
+This writes the same ESM, global IIFE, split modules, and declarations to
+`dist-debug/`, without changing `dist/`. Source maps include the original sources.
+Both builds support `-- --sizes`. Debug bundles are for inspection and profiling;
+name preservation and different optimizations can affect timings, so compare
+engines using the same artifact. `npm run test:build` verifies isolated outputs,
+source maps, declarations, preserved names, and release/debug rendering parity.
+
 To compare Node against Flow's persistent QuickJS benchmark worker, build it in
 the sibling Flow checkout, then pass its absolute executable path:
 
