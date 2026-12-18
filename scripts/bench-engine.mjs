@@ -13,7 +13,7 @@ export function createRunner(render) {
     load(json) { ({ inputs, options } = JSON.parse(json)); },
     check() {
       return JSON.stringify(inputs.map((source) => {
-        try { const { svg } = render(source, options); return { ok: true, hash: hash(svg), length: svg.length }; }
+        try { const { svg, width, height } = render(source, options); return { ok: true, hash: hash(svg), length: svg.length, svg, width, height }; }
         catch (error) { return { ok: false, message: String(error.message ?? error) }; }
       }));
     },
@@ -25,8 +25,10 @@ export function createRunner(render) {
   };
 }
 
-export function measure(run, budget = 300, minimum = 5) {
-  run();
+export function measure(run, budget = 300, minimum = 5, warmupMs = 0) {
+  const warmup = [];
+  const warmStart = performance.now();
+  do { const start = performance.now(); run(); warmup.push(performance.now() - start); } while (performance.now() - warmStart < warmupMs);
   const samples = [];
   let elapsed = 0, checksum = 0;
   while (elapsed < budget || samples.length < minimum) {
@@ -38,11 +40,11 @@ export function measure(run, budget = 300, minimum = 5) {
     if (samples.length >= 2000) break;
   }
   const sorted = [...samples].sort((a, b) => a - b);
-  return { ms: sorted[sorted.length >> 1], samples: samples.length, sample_ms: samples, checksum };
+  return { ms: sorted[sorted.length >> 1], samples: samples.length, sample_ms: samples, warmup_ms: warmup, checksum };
 }
 
-export function externalWorker(executable) {
-  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'inherit'] });
+export function externalWorker(executable, args = []) {
+  const child = spawn(executable, args, { stdio: ['pipe', 'pipe', 'inherit'] });
   const pending = [];
   let failure;
   const fail = (error) => { failure = error; for (const waiter of pending.splice(0)) waiter.reject(error); };

@@ -1,9 +1,10 @@
 // Run `npm run build` first. `--mermaid <version>` picks the release fetched from unpkg.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve, basename } from 'node:path';
+import { buildRustVariant, defaultWebKernel, sha } from './bench-layout-rust.mjs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { gzipSync } from 'node:zlib';
 
@@ -15,12 +16,19 @@ const option = (name, fallback) => {
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const mermaidVersion = option('--mermaid', '12.1.0');
+const rustEnabled = process.argv.includes('--rust-kernel') || process.argv.includes('--rust-route-path');
+const kernels = { layered: process.argv.includes('--rust-kernel'), routePath: process.argv.includes('--rust-route-path') };
+if (process.argv.includes('--rust-wasm') && !rustEnabled) throw new Error('--rust-wasm requires a Rust kernel flag');
+const rustPath = resolve(option('--rust-wasm', defaultWebKernel));
 const chromePath = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if (typeof WebSocket === 'undefined') throw new Error('This benchmark needs Node 22 or later.');
 if (!existsSync(chromePath)) throw new Error(`Chrome not found at ${chromePath}. Set CHROME to its path.`);
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const pele = readFileSync('dist/pele.global.js');
+const rustBundle = rustEnabled ? await buildRustVariant('iife', kernels) : undefined;
+const rustGlue = rustEnabled ? readFileSync(rustPath) : undefined;
+const rustWasm = rustEnabled ? readFileSync(rustPath.replace(/\.js$/, '_bg.wasm')) : undefined;
 const mermaidUrl = `https://unpkg.com/mermaid@${mermaidVersion}/dist/mermaid.min.js`;
 const res = await fetch(mermaidUrl);
 if (!res.ok) throw new Error(`${mermaidUrl}: ${res.status}`);
@@ -83,7 +91,7 @@ const cases = [
 ];
 
 // Runs in the page.
-function page(fixtures, minSample) {
+function page(fixtures, minSample, rustEnabled) {
   const host = document.getElementById('host');
   let id = 0;
   let current = [];
@@ -91,13 +99,18 @@ function page(fixtures, minSample) {
 
   const renderers = {
     pele: (src) => {
-      host.innerHTML = pele.render(src).svg;
+      const result = pele.render(src); host.innerHTML = result.svg; return result;
     },
     mermaid: async (src) => {
       const { svg } = await mermaid.render(`m${id++}`, src);
       host.innerHTML = svg;
     },
   };
+
+  if (rustEnabled) renderers.rust = (src) => {
+    const result = peleRust.render(src); host.innerHTML = result.svg; return result;
+  };
+  const engines = rustEnabled ? ['pele', 'rust', 'mermaid'] : ['pele', 'mermaid'];
 
   async function sample(engine, reps) {
     const render = renderers[engine];
@@ -106,21 +119,23 @@ function page(fixtures, minSample) {
     return (performance.now() - t) / reps;
   }
 
-  const median = (xs) => xs.sort((a, b) => a - b)[xs.length >> 1];
+  const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 
   window.prepare = async (i) => {
-    const rendered = { pele: 0, mermaid: 0 };
+    const rendered = Object.fromEntries(engines.map((key) => [key, 0]));
     current = [];
     for (const src of fixtures[i]) {
       let both = true;
-      for (const engine of ['pele', 'mermaid']) {
+      const checked = {};
+      for (const engine of engines) {
         try {
-          await renderers[engine](src);
+          checked[engine] = await renderers[engine](src);
           rendered[engine]++;
         } catch {
           both = false;
         }
       }
+      if (rustEnabled && (Boolean(checked.pele) !== Boolean(checked.rust) || (checked.pele && (checked.pele.svg !== checked.rust.svg || checked.pele.width !== checked.rust.width || checked.pele.height !== checked.rust.height)))) throw new Error('JS/Rust preflight parity failure');
       if (both) current.push(src);
     }
     return { ...rendered, both: current.length };
@@ -128,17 +143,22 @@ function page(fixtures, minSample) {
 
   window.time = async (passes) => {
     const reps = {};
-    for (const engine of ['pele', 'mermaid']) {
+    for (const engine of engines) {
       await sample(engine, 1);
       let n = 1;
       while ((await sample(engine, n)) * n < minSample) n *= 2;
       reps[engine] = n;
     }
-    const samples = { pele: [], mermaid: [] };
+    const samples = Object.fromEntries(engines.map((key) => [key, []]));
     for (let i = 0; i < passes; i++) {
-      for (const engine of i % 2 ? ['mermaid', 'pele'] : ['pele', 'mermaid']) samples[engine].push(await sample(engine, reps[engine]));
+      const order = engines.slice(i % engines.length).concat(engines.slice(0, i % engines.length));
+      for (const engine of order) samples[engine].push(await sample(engine, reps[engine]));
     }
-    return { pele: median(samples.pele), mermaid: median(samples.mermaid) };
+    if (rustEnabled) for (const src of current) {
+      const a = pele.render(src), b = peleRust.render(src);
+      if (a.svg !== b.svg || a.width !== b.width || a.height !== b.height) throw new Error('JS/Rust postflight parity failure');
+    }
+    return { ...Object.fromEntries(engines.map((key) => [key, median(samples[key])])), samples, reps };
   };
 }
 
@@ -148,13 +168,15 @@ const html = `<!doctype html>
 <div id="host"></div>
 <script src="pele.js"></script>
 <script src="mermaid.js"></script>
+${rustEnabled ? `<script src="rust.js"></script><script>window.rustKernelCalls=0;window.rustRouteCalls=0;window.rustReady=(async()=>{const started=performance.now();const wasm=await import('/kernel.js');await wasm.default();peleRust.installKernel(input=>{rustKernelCalls++;return wasm.layeredJson(input);});peleRust.installRoutePath(input=>{rustRouteCalls++;return wasm.routePathJson(input);});window.rustStartupMs=performance.now()-started;})();</script>` : ''}
 <script src="bench.js"></script>`;
 
 const files = {
   '/': [html, 'text/html'],
   '/pele.js': [pele, 'text/javascript'],
   '/mermaid.js': [mermaid, 'text/javascript'],
-  '/bench.js': [`(${page})(${JSON.stringify(cases.map(([, inputs]) => inputs))}, ${MIN_SAMPLE_MS});`, 'text/javascript'],
+  '/bench.js': [`(${page})(${JSON.stringify(cases.map(([, inputs]) => inputs))}, ${MIN_SAMPLE_MS}, ${rustEnabled});`, 'text/javascript'],
+  ...(rustEnabled ? { '/rust.js': [rustBundle, 'text/javascript'], '/kernel.js': [rustGlue, 'text/javascript'], ['/' + basename(rustPath.replace(/\.js$/, '_bg.wasm'))]: [rustWasm, 'application/wasm'] } : {}),
 };
 const server = createServer((req, res) => {
   const file = files[req.url];
@@ -215,10 +237,11 @@ try {
   await send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` }, sessionId);
   while (!(await evaluate(`document.readyState === 'complete' && typeof time === 'function'`))) await sleep(50);
   await evaluate('document.fonts.ready.then(() => true)');
+  if (rustEnabled) await evaluate('rustReady');
 
   console.log(`Pele ${version} and ${mermaidName} in ${product}, median of ${PASSES} passes\n`);
   const ms = (x) => (x < 1 ? x.toFixed(3) : x.toFixed(1)) + ' ms';
-  const rows = [];
+  const rows = [], results = [];
   for (let i = 0; i < cases.length; i++) {
     const [name, inputs] = cases[i];
     const rendered = await evaluate(`prepare(${i})`);
@@ -227,13 +250,23 @@ try {
     }
     if (!rendered.both) continue;
     const t = await evaluate(`time(${PASSES})`);
-    rows.push({ fixture: name, diagrams: rendered.both, pele: ms(t.pele), mermaid: ms(t.mermaid), speedup: Math.round(t.mermaid / t.pele) + '×' });
+    rows.push({ fixture: name, diagrams: rendered.both, pele: ms(t.pele), ...(rustEnabled ? { 'Pele Rust/WASM': ms(t.rust) } : {}), mermaid: ms(t.mermaid), speedup: Math.round(t.mermaid / t.pele) + '×' });
+    results.push({ name, submitted: inputs.length, rendered, timing: t });
   }
   console.table(rows);
+  const rustInfo = rustEnabled ? await evaluate('({calls:rustKernelCalls,route_path_calls:rustRouteCalls,startup_ms:rustStartupMs})') : undefined;
+  if (rustEnabled && ((kernels.layered && rustInfo.calls === 0) || (kernels.routePath && rustInfo.route_path_calls === 0))) throw new Error('Browser Rust benchmark never called a selected kernel');
+  if (rustInfo) console.log(`Rust/WASM init ${rustInfo.startup_ms.toFixed(2)} ms (outside samples), ${rustInfo.calls} layout calls, ${rustInfo.route_path_calls} routePath calls; exact JS/Rust pre/postflight passed.`);
+  if (option('--json')) writeFileSync(option('--json'), JSON.stringify({ browser: product, version, kernels, rust: rustInfo,
+    artifacts: { driver: sha(readFileSync(new URL(import.meta.url))), pele: sha(pele), mermaid: sha(mermaid), rustBundle: rustEnabled ? sha(rustBundle) : undefined, rustGlue: rustEnabled ? sha(rustGlue) : undefined, rustWasm: rustEnabled ? sha(rustWasm) : undefined }, results }, null, 2) + '\n');
 
   const kib = (bytes) => (bytes / 1024).toFixed(1) + ' KiB';
   const size = (code) => `${kib(code.length)} minified, ${kib(gzipSync(code).length)} gzipped`;
   console.log(`dist/pele.global.js  ${size(pele)}`);
+  if (rustEnabled) {
+    const assets = [Buffer.from(rustBundle), rustGlue, rustWasm];
+    console.log(`Rust variant (standalone JS + glue + WASM)  ${kib(assets.reduce((n, b) => n + b.length, 0))} total, ${kib(assets.reduce((n, b) => n + gzipSync(b).length, 0))} individually gzipped`);
+  }
   console.log(`${mermaidName}  ${size(mermaid)}`);
   console.log(`Pele is ${(mermaid.length / pele.length).toFixed(1)}× smaller minified, ${(gzipSync(mermaid).length / gzipSync(pele).length).toFixed(1)}× gzipped`);
 } finally {
@@ -241,5 +274,5 @@ try {
   chrome.kill();
   await exited;
   server.close();
-  rmSync(profile, { recursive: true, force: true });
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

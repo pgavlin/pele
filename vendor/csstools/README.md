@@ -76,4 +76,4 @@ that the generated declarations are usable without external type packages.
 
 A local native QuickJS smoke test via rquickjs 0.15.0 also executed literals,
 HSL conversion, the clamping regression and alpha/percentage mixes. This is not
-a full upstream-suite or WASM validation. Flow's pinned Pele bundle is untouched.
+a full upstream-suite or WASM validation.

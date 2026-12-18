@@ -63,6 +63,8 @@
     "typecheck": "tsc --noEmit && tsc -p tests/tsconfig.api.json",
     "test": "vitest run --exclude \"tests/website/**\"",
     "test:build": "node --test scripts/build.test.mjs",
+    "test:layout-rust": "node scripts/test-layout-rust.mjs --exclude \"tests/website/**\"",
+    "test:route-rust": "node scripts/test-layout-rust.mjs --route-only --exclude \"tests/website/**\"",
     "test:website": "vitest run tests/website",
     "prepublishOnly": "npm run typecheck && npm test && npm run build",
     "test:watch": "vitest --exclude \"tests/website/**\"",
